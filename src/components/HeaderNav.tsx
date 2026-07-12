@@ -42,7 +42,7 @@ export default function HeaderNav({ activeTab, setActiveTab, systemTime }: Heade
       initial={{ y: -40, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-      className="relative z-30 border-b border-white/5 bg-slate-950/80 backdrop-blur-md sticky top-0"
+      className="relative z-30 border-b border-white/5 bg-slate-950/80 backdrop-blur-md sticky top-0 scanner-overlay"
     >
       {/* Top micro-laser visual separator */}
       <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-cyan-500/20 to-transparent" />
@@ -52,17 +52,25 @@ export default function HeaderNav({ activeTab, setActiveTab, systemTime }: Heade
         <div className="flex items-center justify-between w-full lg:w-auto shrink-0">
           {/* Logo brand */}
           <div className="flex items-center gap-3 select-none">
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: [1, 1.03, 1], opacity: 1 }}
-              transition={{
-                scale: { repeat: Infinity, repeatType: "reverse", duration: 5, ease: "easeInOut" },
-                opacity: { duration: 0.8, ease: "easeOut" }
-              }}
-              className="w-9 h-9 bg-gradient-to-tr from-blue-600 via-sky-500 to-purple-600 rounded-xl flex items-center justify-center font-display font-black text-sm shadow-[0_0_20px_rgba(59,130,246,0.3)] border border-white/10 italic cursor-pointer text-white"
-            >
-              R
-            </motion.div>
+            <div className="relative w-10 h-10 flex items-center justify-center">
+              {/* Spinning futuristic outer gear ring */}
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ repeat: Infinity, duration: 15, ease: "linear" }}
+                className="absolute inset-0 rounded-xl border border-dashed border-cyan-400/40 pointer-events-none"
+              />
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: [1, 1.03, 1], opacity: 1 }}
+                transition={{
+                  scale: { repeat: Infinity, repeatType: "reverse", duration: 5, ease: "easeInOut" },
+                  opacity: { duration: 0.8, ease: "easeOut" }
+                }}
+                className="w-8 h-8 bg-gradient-to-tr from-blue-600 via-sky-500 to-purple-600 rounded-lg flex items-center justify-center font-display font-black text-xs shadow-[0_0_20px_rgba(59,130,246,0.3)] border border-white/10 italic cursor-pointer text-white z-10"
+              >
+                R
+              </motion.div>
+            </div>
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="font-display font-bold tracking-wider text-xs uppercase text-white">RaviOS</span>

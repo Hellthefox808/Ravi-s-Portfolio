@@ -108,3 +108,66 @@
   animation: laser-pulse 1.2s linear infinite;
 }
 
+/* Glowing Neon Animations */
+@keyframes cyber-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 5px var(--glow-color, #22d3ee)) drop-shadow(0 0 15px rgba(34,211,238,0.2));
+  }
+  50% {
+    filter: drop-shadow(0 0 12px var(--glow-color, #22d3ee)) drop-shadow(0 0 25px rgba(34,211,238,0.4));
+  }
+}
+
+.glow-active-cyan {
+  --glow-color: #22d3ee;
+  animation: cyber-glow 3s infinite ease-in-out;
+}
+
+.glow-active-rose {
+  --glow-color: #f43f5e;
+  animation: cyber-glow 3s infinite ease-in-out;
+}
+
+.glow-active-blue {
+  --glow-color: #3b82f6;
+  animation: cyber-glow 3s infinite ease-in-out;
+}
+
+/* Futuristic Scanning Laser line */
+@keyframes scanning-laser {
+  0% {
+    transform: translateY(-100%);
+  }
+  50% {
+    transform: translateY(100%);
+  }
+  100% {
+    transform: translateY(-100%);
+  }
+}
+
+.scanner-overlay {
+  position: relative;
+}
+
+.scanner-overlay::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #22d3ee, #3b82f6, #22d3ee, transparent);
+  box-shadow: 0 0 12px #22d3ee, 0 0 20px #3b82f6;
+  animation: scanning-laser 8s infinite linear;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* Interactive custom selections */
+::selection {
+  background: rgba(34, 211, 238, 0.3);
+  color: #ffffff;
+}
+
+
