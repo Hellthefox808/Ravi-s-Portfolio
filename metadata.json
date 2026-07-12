@@ -1,0 +1,8 @@
+{
+  "name": "Remix: RaviOS",
+  "description": "RaviOS – A Living Engineering Portfolio. An interactive futuristic digital identity with live network topologies, security dashboards, and an AI assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
