@@ -447,11 +447,11 @@ export default function DashboardTab({
                 transition={{ duration: 0.15 }}
                 className="space-y-1"
               >
-                <p className="text-xs text-slate-400 uppercase tracking-widest font-mono font-bold">
-                  INTERACTIVE ORBIT DECK
+                <p className="text-xs text-sky-400 uppercase tracking-widest font-mono font-bold">
+                  SYSTEM_INTEGRATION_CORE
                 </p>
-                <p className="text-[10px] text-slate-500 font-mono leading-relaxed">
-                  Hover over the revolving satellites or click them to initiate full system panel views.
+                <p className="text-[10px] text-slate-400 font-mono leading-relaxed">
+                  Hi, I'm Ravi Ranjan Singh. I build secure full-stack apps, Cisco network topologies, and AI-driven telemetry decks. Select any satellite above to boot a module.
                 </p>
               </motion.div>
             )}
