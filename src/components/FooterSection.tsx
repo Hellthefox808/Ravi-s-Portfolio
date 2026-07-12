@@ -35,21 +35,6 @@ export default function FooterSection({ onOpenAiChat }: FooterSectionProps) {
                 <div className="text-slate-300">Ranchi, India</div>
               </div>
             </div>
-
-            {/* Badge 3: Status */}
-            <div className="flex gap-2.5 items-center bg-slate-900/40 border border-white/5 rounded-xl px-3 py-1.5 shadow-inner hover:border-emerald-500/20 transition-all duration-300 group/item select-none hidden md:flex">
-              <div className="h-5 w-0.5 bg-emerald-500 rounded-full group-hover/item:shadow-[0_0_8px_#10b981] transition-all" />
-              <div className="font-mono text-[9px] leading-tight">
-                <div className="text-emerald-400 font-bold uppercase tracking-wider">System Status</div>
-                <div className="text-slate-300 flex items-center gap-1.5">
-                  <span className="relative flex h-1.5 w-1.5 mt-0.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
-                  </span>
-                  Ready For Deployment
-                </div>
-              </div>
-            </div>
           </div>
         </div>
 
