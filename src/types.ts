@@ -1,7 +1,11 @@
 export interface Message {
+  id: string;
   role: "user" | "assistant";
   content: string;
   timestamp: string;
+  fallback?: boolean;
+  error?: boolean;
+  retryPrompt?: string;
 }
 
 export interface Project {
@@ -22,11 +26,20 @@ export interface Experience {
   role: string;
   company: string;
   period: string;
+  location: string;
+  status: "active" | "completed";
   responsibilities: string[];
   architecture: string;
   techStack: string[];
   lessons: string;
   codeSnippet?: string;
+}
+
+export interface TimelineMilestone {
+  year: string;
+  title: string;
+  description: string;
+  type: "academic" | "research" | "project" | "deployment";
 }
 
 export interface Certification {
@@ -36,11 +49,14 @@ export interface Certification {
   year: string;
   category: string;
   badgeColor: string;
+  credentialId?: string;
+  verificationUrl?: string;
 }
 
 export interface Planet {
   id: string;
   name: string;
+  domain: "Frontend & Full-Stack" | "AI & Data Science" | "Security & Networking" | "Infrastructure & Cloud";
   level: string;
   color: string;
   glowColor: string;
@@ -55,6 +71,21 @@ export interface Planet {
   certs: string[];
 }
 
-/** Tab identifiers used for main navigation */
-export type ActiveTab = "terminal" | "projects" | "skills" | "netsec" | "datascience" | "timeline";
+export interface Incident {
+  id: string;
+  time: string;
+  source: string;
+  type: string;
+  severity: "HIGH" | "MEDIUM" | "LOW";
+  status: string;
+}
 
+export type ActiveTab =
+  | "terminal"
+  | "projects"
+  | "security"
+  | "datascience"
+  | "skills"
+  | "timeline"
+  | "certificates"
+  | "contact";

@@ -1,15 +1,21 @@
-import React from "react";
-import { motion } from "motion/react";
+import React, { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Activity,
+  Award,
+  Calendar,
   Clock,
   Code,
-  Award,
+  Mail,
+  Menu,
   Shield,
-  Calendar,
-  TrendingUp
+  ShieldCheck,
+  TrendingUp,
+  X,
 } from "lucide-react";
 import type { ActiveTab } from "../types";
+import { SOCIAL_LINKS } from "../constants";
+import Magnetic from "./Magnetic";
 
 interface HeaderNavProps {
   activeTab: ActiveTab;
@@ -17,117 +23,198 @@ interface HeaderNavProps {
   systemTime: string;
 }
 
-const NAV_TABS = [
-  { id: "terminal" as const, label: "Dashboard", icon: Activity },
-  { id: "projects" as const, label: "Project Universe", icon: Code },
-  { id: "skills" as const, label: "Skills Matrix", icon: Award },
-  { id: "netsec" as const, label: "Network & Security", icon: Shield },
-  { id: "datascience" as const, label: "Data Science", icon: TrendingUp },
-  { id: "timeline" as const, label: "Timeline & Resume", icon: Calendar }
+const NAV_ITEMS: Array<{ id: ActiveTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { id: "terminal", label: "Overview", icon: Activity },
+  { id: "projects", label: "Projects", icon: Code },
+  { id: "security", label: "Net & Sec", icon: Shield },
+  { id: "datascience", label: "Data Science", icon: TrendingUp },
+  { id: "skills", label: "Skills", icon: Award },
+  { id: "timeline", label: "Experience", icon: Calendar },
+  { id: "certificates", label: "Credentials", icon: ShieldCheck },
+  { id: "contact", label: "Contact", icon: Mail },
 ];
 
-const TAB_COLORS: Record<string, string> = {
-  terminal: "from-pink-500/20 via-purple-500/25 to-pink-500/10 border-pink-500/30 shadow-[0_0_15px_rgba(236,72,153,0.2)]",
-  projects: "from-amber-500/20 via-orange-500/25 to-amber-500/10 border-orange-500/30 shadow-[0_0_15px_rgba(245,158,11,0.2)]",
-  skills: "from-purple-500/20 via-pink-500/25 to-purple-500/10 border-purple-500/30 shadow-[0_0_15px_rgba(168,85,247,0.2)]",
-  netsec: "from-cyan-500/25 via-blue-500/20 to-rose-500/15 border-cyan-500/35 shadow-[0_0_15px_rgba(34,211,238,0.2)]",
-  datascience: "from-indigo-500/20 via-blue-500/25 to-indigo-500/10 border-blue-500/30 shadow-[0_0_15px_rgba(99,102,241,0.2)]",
-  timeline: "from-emerald-500/20 via-teal-500/25 to-emerald-500/10 border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.2)]"
-};
-
 export default function HeaderNav({ activeTab, setActiveTab, systemTime }: HeaderNavProps) {
+  const [sectionProgress, setSectionProgress] = useState(0);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    const updateProgress = () => {
+      const el = document.getElementById(`${activeTab}-section`);
+      if (!el) {
+        setSectionProgress(0);
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      const top = rect.top + window.scrollY;
+      const height = Math.max(1, rect.height);
+      const raw = (window.scrollY + 120 - top) / height;
+      setSectionProgress(Math.max(0, Math.min(1, raw)));
+    };
+
+    updateProgress();
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("resize", updateProgress, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateProgress);
+      window.removeEventListener("resize", updateProgress);
+    };
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMobileMenuOpen]);
+
+  const handleSelect = (tab: ActiveTab) => {
+    setActiveTab(tab);
+    setIsMobileMenuOpen(false);
+  };
+
   return (
     <motion.header
       id="nav-container"
-      initial={{ y: -40, opacity: 0 }}
+      initial={{ y: -24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-      className="relative z-30 border-b border-white/5 bg-slate-950/80 backdrop-blur-md sticky top-0 scanner-overlay"
+      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      className="fixed top-0 left-0 right-0 z-30 border-b border-white/10 bg-[#050914]/82 backdrop-blur-xl"
     >
-      {/* Top micro-laser visual separator */}
-      <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-cyan-500/20 to-transparent" />
+      {/* Active section reading progress hairline */}
+      <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-[1.5px] bg-white/5">
+        <div
+          className="h-full bg-gradient-to-r from-white/70 via-sky-200 to-blue-400 transition-[width] duration-150"
+          style={{ width: `${Math.round(sectionProgress * 100)}%` }}
+        />
+      </div>
 
-      <div className="max-w-[1600px] 2xl:max-w-[1920px] mx-auto px-4 md:px-8 py-2.5 flex flex-col lg:flex-row justify-between items-center gap-4">
-        {/* Left Branding & Mobile Clock Wrapper */}
-        <div className="flex items-center justify-between w-full lg:w-auto shrink-0">
-          {/* Logo brand */}
-          <div className="flex items-center gap-3 select-none">
-            <div className="relative w-10 h-10 flex items-center justify-center">
-              {/* Spinning futuristic outer gear ring */}
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ repeat: Infinity, duration: 15, ease: "linear" }}
-                className="absolute inset-0 rounded-xl border border-dashed border-cyan-400/40 pointer-events-none"
-              />
-              <motion.div
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: [1, 1.03, 1], opacity: 1 }}
-                transition={{
-                  scale: { repeat: Infinity, repeatType: "reverse", duration: 5, ease: "easeInOut" },
-                  opacity: { duration: 0.8, ease: "easeOut" }
-                }}
-                className="w-8 h-8 bg-gradient-to-tr from-blue-600 via-sky-500 to-purple-600 rounded-lg flex items-center justify-center font-display font-black text-xs shadow-[0_0_20px_rgba(59,130,246,0.3)] border border-white/10 italic cursor-pointer text-white z-10"
-              >
-                R
-              </motion.div>
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-display font-bold tracking-wider text-xs uppercase text-white">RaviOS</span>
-                <span className="bg-slate-900 border border-white/10 text-[8px] font-mono px-1 rounded text-slate-400">v1.2</span>
-              </div>
-              <p className="text-[8px] text-slate-500 font-mono tracking-wider font-bold">COSMIC PORTFOLIO SUITE</p>
-            </div>
-          </div>
-
-          {/* Mobile Clock: only visible on smaller viewports */}
-          <div className="lg:hidden flex items-center gap-2 text-slate-400 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-white/5 shadow-inner font-mono text-[9px] select-none">
-            <Clock className="w-3 h-3 text-sky-400 animate-pulse" />
-            <div>[SYS_CLK]: <span className="text-slate-300 font-bold">{systemTime || "CONNECTING..."}</span></div>
-          </div>
-        </div>
-
-        {/* Dynamic Navigation Menu - single line, no wrapping, horizontal scroll on mobile */}
-        <div 
-          role="tablist"
-          aria-label="Portfolio Sections"
-          className="flex flex-row flex-nowrap max-w-full overflow-x-auto scrollbar-none gap-1 bg-slate-950/60 p-1 rounded-xl border border-white/5 shadow-inner w-full lg:w-auto"
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-3 px-4 md:px-8">
+        {/* Brand mark */}
+        <button
+          type="button"
+          onClick={() => handleSelect("terminal")}
+          className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl pr-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+          aria-label="Go to Overview section"
         >
-          {NAV_TABS.map((tab) => {
-            const TabIcon = tab.icon;
-            const isActive = activeTab === tab.id;
+          <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-white/15 bg-[#0b1324]">
+            {avatarFailed ? (
+              <span className="font-display text-xs font-bold text-white">R</span>
+            ) : (
+              <img
+                src={SOCIAL_LINKS.avatar}
+                alt="Ravi Ranjan Singh"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+                onError={() => setAvatarFailed(true)}
+              />
+            )}
+          </div>
+          <span className="font-display text-sm font-bold tracking-wider text-white">
+            Ravi<span className="text-sky-300">OS</span>
+          </span>
+        </button>
+
+        {/* Desktop navigation */}
+        <nav
+          aria-label="Portfolio sections"
+          className="hidden items-center gap-1 rounded-2xl border border-white/10 bg-[#080f1e]/80 p-1 lg:flex"
+        >
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
             return (
-              <button
-                key={tab.id}
-                id={`nav-tab-${tab.id}`}
-                role="tab"
-                aria-selected={isActive}
-                aria-controls={`${tab.id}-tab`}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-2.5 py-1.5 md:px-3.5 md:py-2 rounded-lg text-[10px] md:text-xs font-semibold tracking-wide transition-all duration-300 flex items-center gap-1.5 focus:outline-none relative cursor-pointer z-10 shrink-0 select-none ${
-                  isActive ? "text-white font-bold" : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="activeTabPill"
-                    className={`absolute inset-0 bg-gradient-to-r rounded-lg border -z-10 ${TAB_COLORS[tab.id]}`}
-                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                  />
-                )}
-                <TabIcon className={`w-3.5 h-3.5 transition-transform duration-300 ${isActive ? "scale-110 text-white" : "text-slate-400"}`} />
-                <span>{tab.label}</span>
-              </button>
+              <Magnetic key={item.id} range={28} strength={0.18}>
+                <button
+                  id={`nav-tab-${item.id}`}
+                  type="button"
+                  onClick={() => handleSelect(item.id)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`relative isolate flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
+                    isActive ? "font-semibold text-[#04070d]" : "text-slate-300 hover:text-white"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="activeNavPill"
+                      className="absolute inset-0 z-0 rounded-xl bg-white shadow-sm"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    />
+                  )}
+                  <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
+                  <span className="relative z-10">{item.label}</span>
+                </button>
+              </Magnetic>
             );
           })}
-        </div>
+        </nav>
 
-        {/* Desktop Clock: hidden on smaller viewports */}
-        <div className="hidden lg:flex items-center gap-2 text-slate-400 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-white/5 shadow-inner font-mono text-[9px] select-none">
-          <Clock className="w-3 h-3 text-sky-400 animate-pulse" />
-          <div>[SYS_CLK]: <span className="text-slate-300 font-bold">{systemTime || "CONNECTING..."}</span></div>
+        {/* Right utilities: Clock (xl+) & Mobile menu trigger */}
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="hidden items-center gap-2 rounded-xl border border-white/10 bg-[#080f1e]/80 px-3 py-1.5 font-mono text-[10px] text-slate-300 xl:flex">
+            <Clock className="h-3.5 w-3.5 text-sky-300" />
+            <span className="tabular-nums">{systemTime || "UTC"}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 text-white transition hover:bg-white/10 lg:hidden"
+          >
+            {isMobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
+          </button>
         </div>
       </div>
+
+      {/* Mobile drawer */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.nav
+            id="mobile-nav-drawer"
+            aria-label="Mobile portfolio navigation"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden border-t border-white/10 bg-[#050914]/96 backdrop-blur-xl lg:hidden"
+          >
+            <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSelect(item.id)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition ${
+                      isActive
+                        ? "border-white bg-white text-[#04070d]"
+                        : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {systemTime && (
+              <div className="flex items-center justify-center gap-2 border-t border-white/5 px-4 py-2 font-mono text-[10px] text-slate-400">
+                <Clock className="h-3 w-3 text-sky-300" />
+                <span>{systemTime}</span>
+              </div>
+            )}
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </motion.header>
   );
 }

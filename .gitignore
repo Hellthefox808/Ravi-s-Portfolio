@@ -1,8 +1,32 @@
+# Dependencies
 node_modules/
+
+# Build & Runtime Output
 build/
 dist/
 coverage/
-.DS_Store
 *.log
-.env*
+logs/
+
+# Environment & Secrets
+.env
+.env.*
 !.env.example
+
+# Vercel & Local Tooling
+.vercel/
+.agents/
+.claude/
+.cursor/
+.gemini/
+.jolli/
+.nex/
+.mcp.json
+.vscode/
+.idea/
+
+# OS & Temp Files
+.DS_Store
+Thumbs.db
+*.swp
+*.bak

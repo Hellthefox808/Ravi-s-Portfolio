@@ -1,75 +1,125 @@
-import React from "react";
-import { motion } from "motion/react";
-import { Github, Linkedin, Mail } from "lucide-react";
-import { SOCIAL_LINKS } from "../constants";
+import React, { useState, useRef, useEffect } from "react";
+import { Check, Compass, Copy, ExternalLink, Github, Linkedin, Mail, MessageSquare } from "lucide-react";
+import { CONTACT_EMAIL, OWNER_NAME, SOCIAL_LINKS } from "../constants";
+import LocationMapModal from "./LocationMapModal";
 
 interface FooterSectionProps {
   onOpenAiChat: () => void;
 }
 
 export default function FooterSection({ onOpenAiChat }: FooterSectionProps) {
+  const [isMapOpen, setIsMapOpen] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handleCopyEmail = async () => {
+    if (!navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
+      setCopiedEmail(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      setCopiedEmail(false);
+    }
+  };
+
   return (
-    <footer className="relative z-10 border-t border-white/5 bg-slate-950/25 mt-auto">
-      <div className="max-w-[1600px] 2xl:max-w-[1920px] mx-auto px-4 md:px-8 py-8 flex flex-col md:flex-row justify-between items-center gap-6">
-        <div className="flex gap-4 items-center">
-          <div className="relative flex items-center justify-center shrink-0">
-            <div className="h-12 w-1 bg-gradient-to-b from-sky-400 via-blue-500 to-purple-600 rounded-full"></div>
-            <div className="absolute -left-0.5 w-2 h-2 bg-sky-400/50 rounded-full blur-[2px] animate-pulse" />
-          </div>
-          
-          <div className="flex flex-wrap gap-3 items-center max-w-2xl">
-            {/* Badge 1: Education */}
-            <div className="flex gap-2.5 items-center bg-slate-900/40 border border-white/5 rounded-xl px-3 py-1.5 shadow-inner hover:border-purple-500/20 transition-all duration-300 group/item select-none">
-              <div className="h-5 w-0.5 bg-purple-500 rounded-full group-hover/item:shadow-[0_0_8px_#a855f7] transition-all" />
-              <div className="font-mono text-[9px] leading-tight">
-                <div className="text-purple-400 font-bold uppercase tracking-wider">Education</div>
-                <div className="text-slate-300">B.Tech CSE, Sarala Birla University</div>
-              </div>
-            </div>
-
-            {/* Badge 2: Location */}
-            <div className="flex gap-2.5 items-center bg-slate-900/40 border border-white/5 rounded-xl px-3 py-1.5 shadow-inner hover:border-blue-500/20 transition-all duration-300 group/item select-none hidden sm:flex">
-              <div className="h-5 w-0.5 bg-blue-500 rounded-full group-hover/item:shadow-[0_0_8px_#3b82f6] transition-all" />
-              <div className="font-mono text-[9px] leading-tight">
-                <div className="text-blue-400 font-bold uppercase tracking-wider">Base Location</div>
-                <div className="text-slate-300">Ranchi, India</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Social connections links */}
-        <div className="flex gap-4">
-          <motion.a
-            href={SOCIAL_LINKS.github}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="GitHub Profile"
-            whileHover={{ scale: 1.1, y: -2 }}
-            className="w-10 h-10 bg-slate-900/80 border border-white/5 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:border-blue-500/30 hover:shadow-[0_0_15px_rgba(59,130,246,0.2)] transition-all cursor-pointer"
-          >
-            <Github className="w-4 h-4" />
-          </motion.a>
-          <motion.a
+    <footer className="relative z-10 mt-auto border-t border-white/10 bg-[#050914]/88 backdrop-blur-xl print:hidden">
+      <div className="mx-auto flex max-w-[1600px] flex-col items-start justify-between gap-6 px-4 py-8 md:flex-row md:items-center md:px-8">
+        <div className="flex flex-wrap items-center gap-3">
+          <a
             href={SOCIAL_LINKS.linkedin}
             target="_blank"
-            rel="noreferrer"
-            aria-label="LinkedIn Profile"
-            whileHover={{ scale: 1.1, y: -2 }}
-            className="w-10 h-10 bg-slate-900/80 border border-white/5 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:border-purple-500/30 hover:shadow-[0_0_15px_rgba(139,92,246,0.2)] transition-all cursor-pointer"
+            rel="noopener noreferrer"
+            className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-2.5 transition hover:border-sky-300/35 hover:bg-white/[0.06]"
           >
-            <Linkedin className="w-4 h-4" />
-          </motion.a>
-          <motion.a
-            href="mailto:raviranjansingh601520@gmail.com"
-            aria-label="Send Email"
-            whileHover={{ scale: 1.1, y: -2 }}
-            className="w-10 h-10 bg-slate-900/80 border border-white/5 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:border-sky-400/30 hover:shadow-[0_0_15px_rgba(14,165,233,0.2)] transition-all cursor-pointer"
+            <span className="h-6 w-0.5 rounded-full bg-sky-300/70" />
+            <div className="font-mono text-[10px] leading-snug">
+              <div className="flex items-center gap-1 font-semibold uppercase tracking-wider text-sky-200">
+                Education <ExternalLink className="h-2.5 w-2.5 opacity-70 transition group-hover:translate-x-0.5" />
+              </div>
+              <div className="text-slate-200">B.Tech CSE, Sarala Birla University</div>
+            </div>
+          </a>
+
+          <button
+            id="location-badge"
+            type="button"
+            onClick={() => setIsMapOpen(true)}
+            className="group flex cursor-pointer items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-left transition hover:border-sky-300/35 hover:bg-white/[0.06]"
           >
-            <Mail className="w-4 h-4" />
-          </motion.a>
+            <span className="h-6 w-0.5 rounded-full bg-white/50" />
+            <div className="font-mono text-[10px] leading-snug">
+              <div className="flex items-center gap-1 font-semibold uppercase tracking-wider text-slate-300 group-hover:text-white">
+                Base Location <Compass className="h-2.5 w-2.5 text-sky-300" />
+              </div>
+              <div className="flex items-center gap-1.5 text-slate-200">
+                Ranchi, India
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <div className="flex w-full flex-col items-start gap-3 md:w-auto md:items-end">
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={SOCIAL_LINKS.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub profile"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white"
+            >
+              <Github className="h-3.5 w-3.5" /> GitHub
+            </a>
+            <a
+              href={SOCIAL_LINKS.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn profile"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white"
+            >
+              <Linkedin className="h-3.5 w-3.5" /> LinkedIn
+            </a>
+            <button
+              type="button"
+              onClick={() => void handleCopyEmail()}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white"
+              aria-label="Copy email address"
+            >
+              {copiedEmail ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedEmail ? "Copied" : "Email"}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenAiChat}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-sky-300/25 bg-sky-300/10 px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-100 transition hover:bg-sky-300/20"
+            >
+              <MessageSquare className="h-3.5 w-3.5" /> Ask AI
+            </button>
+            <a
+              href={SOCIAL_LINKS.email}
+              aria-label="Open mail client"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition hover:border-white/30 hover:text-white"
+            >
+              <Mail className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          <p className="font-mono text-[10px] text-slate-400">
+            © {new Date().getFullYear()} {OWNER_NAME}. Built with React, TypeScript, Vite & Express.
+          </p>
         </div>
       </div>
+
+      <LocationMapModal isOpen={isMapOpen} onClose={() => setIsMapOpen(false)} />
     </footer>
   );
 }

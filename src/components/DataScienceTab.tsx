@@ -1,176 +1,244 @@
-import React, { useMemo } from "react";
-import { Database } from "lucide-react";
-import { FEATURE_WEIGHTS, getRocPoint } from "../constants";
+import React, { useMemo, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { BarChart3, Brain, Info, Sliders, Sparkles, TrendingUp } from "lucide-react";
+import { computeRocMetrics, computeTrapezoidalAuc, FEATURE_WEIGHTS, getRocPoint } from "../constants";
 
 interface DataScienceTabProps {
-  rocThreshold: number;
-  setRocThreshold: (thresh: number) => void;
+  onAskAi: (prompt: string) => void;
 }
 
-export default function DataScienceTab({ rocThreshold, setRocThreshold }: DataScienceTabProps) {
-  const rocStats = useMemo(() => getRocPoint(rocThreshold), [rocThreshold]);
+export default function DataScienceTab({ onAskAi }: DataScienceTabProps) {
+  const [threshold, setThreshold] = useState<number>(0.5);
+  const prefersReducedMotion = useReducedMotion();
+
+  const metrics = useMemo(() => computeRocMetrics(threshold), [threshold]);
+  const auc = useMemo(() => computeTrapezoidalAuc(120), []);
+
+  const rocCurvePoints = useMemo(() => {
+    const pts: string[] = [];
+    for (let i = 100; i >= 0; i -= 2) {
+      const { fpr, tpr } = getRocPoint(i / 100);
+      pts.push(`${(fpr * 260 + 28).toFixed(1)},${((1 - tpr) * 260 + 12).toFixed(1)}`);
+    }
+    return pts.join(" ");
+  }, []);
+
+  const pointX = metrics.fpr * 260 + 28;
+  const pointY = (1 - metrics.tpr) * 260 + 12;
 
   return (
-    <div id="datascience-tab" className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-      <div className="lg:col-span-12">
-        <span className="text-xs text-cyan-400 font-mono tracking-widest uppercase">PREDICTIVE STACK</span>
-        <h2 className="text-3xl font-display font-bold text-white mt-1">Data Science Analytics & Models</h2>
-        <p className="text-xs text-slate-400 mt-1">
-          Interactive XGBoost model simulators. Drag parameters below to change decision classification thresholds.
-        </p>
+    <div id="datascience-tab" className="space-y-8">
+      <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 md:flex-row md:items-end">
+        <div className="space-y-2">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-200">
+            <Brain className="h-3.5 w-3.5" /> Interactive ML Simulator
+          </span>
+          <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
+            Data Science &amp; Evaluation
+          </h2>
+          <p className="max-w-2xl text-sm leading-relaxed text-slate-400">
+            Synthetic binary-classifier demonstration illustrating threshold trade-offs across ROC,
+            Youden’s J statistic, confusion matrix counts (N = 1,000 cohort: 200 positive, 800 negative),
+            and example feature importance weights.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onAskAi("Summarize Ravi's Data Science projects and Cognifyz internship")}
+          className="inline-flex cursor-pointer items-center gap-2 self-start rounded-xl border border-white/15 bg-white/5 px-4 py-2 font-mono text-xs text-white transition hover:border-sky-200/40 hover:bg-white/10 md:self-auto"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-sky-200" />
+          Discuss ML Work
+        </button>
       </div>
 
-      {/* Interactive Classification Threshold ROC Curve Simulator */}
-      <div className="lg:col-span-7 bg-slate-950/80 border border-slate-900 rounded-3xl p-6 flex flex-col justify-between">
-        <div>
-          <h3 className="text-sm font-mono font-bold text-slate-200 mb-4 flex items-center justify-between">
-            <span>Interactive ROC Curve Pipeline Simulator</span>
-            <span className="text-xs text-sky-400">AUC: 0.941</span>
-          </h3>
+      {/* Interactive ROC Card */}
+      <div className="space-y-6 rounded-3xl border border-white/10 bg-[#070d19]/85 p-5 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-4.5 w-4.5 text-sky-200" />
+            <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-white">
+              ROC Curve &amp; Threshold Trade-Offs
+            </h3>
+          </div>
+          <span className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] font-semibold text-sky-200 tabular-nums">
+            SYNTHETIC AUC: {auc.toFixed(3)} · J = {metrics.youdenIndex.toFixed(3)}
+          </span>
+        </div>
 
-          {/* SVG plotted ROC curve graph */}
-          <div className="w-full bg-slate-900/45 border border-slate-900 rounded-2xl p-6 relative flex items-center justify-center">
-            <svg className="w-full max-w-sm h-64 overflow-visible" viewBox="0 0 100 100">
-              <defs>
-                <linearGradient id="roc-fill" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.18" />
-                  <stop offset="100%" stopColor="#22d3ee" stopOpacity="0.0" />
-                </linearGradient>
-                <linearGradient id="roc-stroke" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#3b82f6" />
-                  <stop offset="50%" stopColor="#22d3ee" />
-                  <stop offset="100%" stopColor="#10b981" />
-                </linearGradient>
-              </defs>
+        <div className="space-y-3 rounded-2xl border border-white/10 bg-[#04070d]/80 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="roc-threshold-slider" className="flex items-center gap-2 font-mono text-xs font-semibold text-white">
+              <Sliders className="h-4 w-4 text-sky-200" />
+              <span>Decision Threshold (τ):</span>
+              <span className="rounded border border-white/15 bg-white/10 px-2 py-0.5 tabular-nums text-sky-100">
+                {metrics.threshold.toFixed(2)}
+              </span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setThreshold(0.5)}
+              className="cursor-pointer font-mono text-[11px] text-sky-200 underline decoration-sky-200/40 underline-offset-2 hover:text-white"
+            >
+              Reset to Optimal τ = 0.50
+            </button>
+          </div>
 
-              {/* Grid lines and sub-divisions for visual precision */}
-              <line x1="10" y1="90" x2="90" y2="90" stroke="rgba(255,255,255,0.15)" strokeWidth="0.75" />
-              <line x1="10" y1="10" x2="10" y2="90" stroke="rgba(255,255,255,0.15)" strokeWidth="0.75" />
-              <line x1="10" y1="50" x2="90" y2="50" stroke="rgba(255,255,255,0.03)" strokeWidth="0.5" strokeDasharray="2,2" />
-              <line x1="50" y1="10" x2="50" y2="90" stroke="rgba(255,255,255,0.03)" strokeWidth="0.5" strokeDasharray="2,2" />
-              <line x1="10" y1="10" x2="90" y2="90" stroke="rgba(255,255,255,0.04)" strokeWidth="0.5" strokeDasharray="4,4" />
+          <input
+            id="roc-threshold-slider"
+            type="range"
+            min="0.01"
+            max="0.99"
+            step="0.01"
+            value={threshold}
+            onChange={(e) => setThreshold(parseFloat(e.target.value))}
+            className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-sky-200"
+          />
+          <div className="flex flex-wrap justify-between gap-2 font-mono text-[10px] text-slate-400">
+            <span>τ = 0.00 (Max Recall)</span>
+            <span>Peak Youden’s J at τ = 0.50 (J = 0.500)</span>
+            <span>τ = 1.00 (Min FPR)</span>
+          </div>
+        </div>
 
-              {/* Elegant translucent filled area under the ROC curve */}
-              <path
-                d="M 10 90 Q 10 10, 90 10 L 90 90 Z"
-                fill="url(#roc-fill)"
-              />
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          {/* Responsive SVG ROC plot */}
+          <div className="flex flex-col items-center rounded-2xl border border-white/10 bg-[#03060c] p-4 sm:p-6 lg:col-span-6">
+            <div className="mb-3 flex w-full items-center justify-between font-mono text-[11px] text-slate-400">
+              <span>TPR vs FPR</span>
+              <span className="text-sky-200">Analytic curve: (1−t)², 1−t²</span>
+            </div>
 
-              {/* Standard classifier curves */}
-              <path
-                d="M 10 90 Q 10 10, 90 10"
-                fill="none"
-                stroke="url(#roc-stroke)"
-                strokeWidth="2.5"
-              />
-
-              {/* Dynamic point plotting depending on computed TPR/FPR */}
-              <circle
-                cx={10 + rocStats.fpr * 80}
-                cy={90 - rocStats.tpr * 80}
-                r="4.5"
-                className="fill-cyan-400 stroke-white stroke-1"
-                style={{ filter: "drop-shadow(0 0 4px #22d3ee)" }}
-              />
-
-              {/* Labels */}
-              <text x="50" y="98" fill="rgba(255,255,255,0.4)" fontSize="4" textAnchor="middle" className="font-mono select-none">
+            <svg viewBox="0 0 300 300" className="aspect-square w-full max-w-[300px]" role="img" aria-label={`ROC curve plot at threshold ${metrics.threshold.toFixed(2)}`}>
+              {/* Axes & grid */}
+              <line x1="28" y1="272" x2="288" y2="272" stroke="rgba(148,163,184,0.45)" strokeWidth="1" />
+              <line x1="28" y1="12" x2="28" y2="272" stroke="rgba(148,163,184,0.45)" strokeWidth="1" />
+              <line x1="28" y1="142" x2="288" y2="142" stroke="rgba(148,163,184,0.12)" strokeWidth="1" strokeDasharray="4 4" />
+              <line x1="158" y1="12" x2="158" y2="272" stroke="rgba(148,163,184,0.12)" strokeWidth="1" strokeDasharray="4 4" />
+              {/* Random chance baseline */}
+              <line x1="28" y1="272" x2="288" y2="12" stroke="rgba(148,163,184,0.35)" strokeWidth="1" strokeDasharray="4 4" />
+              {/* Curve */}
+              <polyline points={rocCurvePoints} fill="none" stroke="#bae6fd" strokeWidth="2.5" strokeLinejoin="round" />
+              {/* Current operating point */}
+              <circle cx={pointX} cy={pointY} r="6" fill="#ffffff" stroke="#04070d" strokeWidth="2" />
+              <text x="158" y="292" fill="#94a3b8" fontSize="10" textAnchor="middle" fontFamily="monospace">
                 False Positive Rate (FPR)
               </text>
-              <text x="3" y="50" fill="rgba(255,255,255,0.4)" fontSize="4" textAnchor="middle" transform="rotate(-90 3 50)" className="font-mono select-none">
+              <text
+                x="11"
+                y="142"
+                fill="#94a3b8"
+                fontSize="10"
+                textAnchor="middle"
+                fontFamily="monospace"
+                transform="rotate(-90 11 142)"
+              >
                 True Positive Rate (TPR)
               </text>
             </svg>
           </div>
 
-          {/* Slider for decision boundary */}
-          <div className="mt-6 p-4 bg-slate-900/60 border border-slate-900 rounded-xl space-y-3">
-            <div className="flex justify-between text-xs font-mono select-none">
-              <span className="text-slate-400">CLASSIFIER BIAS THRESHOLD:</span>
-              <span className="text-cyan-400 font-bold">{rocThreshold.toFixed(2)}</span>
-            </div>
-            <input
-              type="range"
-              min="0.01"
-              max="0.99"
-              step="0.01"
-              value={rocThreshold}
-              onChange={(e) => setRocThreshold(parseFloat(e.target.value))}
-              className="w-full accent-cyan-400 bg-slate-950 h-2.5 rounded-lg appearance-none cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] font-mono text-slate-500 select-none">
-              <span>0.00 (Aggressive / High TPR)</span>
-              <span>1.00 (Conservative / Low FPR)</span>
-            </div>
-          </div>
-        </div>
+          {/* Confusion Matrix & Metrics */}
+          <div className="space-y-5 lg:col-span-6">
+            <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-white">
+                  Confusion Matrix (N = 1,000)
+                </span>
+                <span className="font-mono text-[11px] text-sky-200 tabular-nums">
+                  Accuracy: {(metrics.accuracy * 100).toFixed(1)}%
+                </span>
+              </div>
 
-        <div className="mt-4 border-t border-slate-900 pt-4 grid grid-cols-3 gap-2 text-center select-none">
-          <div className="p-2.5 bg-slate-900/20 border border-slate-900 rounded-xl">
-            <span className="text-[10px] font-mono text-slate-500">TRUE POSITIVE RATE</span>
-            <p className="text-base font-mono font-extrabold text-cyan-400 mt-0.5">{(rocStats.tpr * 100).toFixed(1)}%</p>
-          </div>
-          <div className="p-2.5 bg-slate-900/20 border border-slate-900 rounded-xl">
-            <span className="text-[10px] font-mono text-slate-500">FALSE POSITIVE RATE</span>
-            <p className="text-base font-mono font-extrabold text-rose-400 mt-0.5">{(rocStats.fpr * 100).toFixed(1)}%</p>
-          </div>
-          <div className="p-2.5 bg-blue-950/20 border border-blue-500/20 rounded-xl">
-            <span className="text-[10px] font-mono text-slate-500">MODEL PRECISION</span>
-            <p className="text-base font-mono font-extrabold text-sky-400 mt-0.5">{(rocStats.precision * 100).toFixed(1)}%</p>
+              <div className="grid grid-cols-2 gap-3 text-center font-mono">
+                <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3.5">
+                  <span className="block text-[10px] font-semibold text-emerald-300">TP (Detected)</span>
+                  <span className="mt-1 block text-2xl font-bold text-white tabular-nums">{metrics.truePositives}</span>
+                </div>
+                <div className="rounded-xl border border-rose-400/25 bg-rose-500/[0.08] p-3.5">
+                  <span className="block text-[10px] font-semibold text-rose-300">FP (False Alarm)</span>
+                  <span className="mt-1 block text-2xl font-bold text-white tabular-nums">{metrics.falsePositives}</span>
+                </div>
+                <div className="rounded-xl border border-amber-300/25 bg-amber-400/[0.07] p-3.5">
+                  <span className="block text-[10px] font-semibold text-amber-200">FN (Missed)</span>
+                  <span className="mt-1 block text-2xl font-bold text-white tabular-nums">{metrics.falseNegatives}</span>
+                </div>
+                <div className="rounded-xl border border-white/15 bg-white/[0.04] p-3.5">
+                  <span className="block text-[10px] font-semibold text-sky-200">TN (Cleared)</span>
+                  <span className="mt-1 block text-2xl font-bold text-white tabular-nums">{metrics.trueNegatives}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: "Precision", value: `${(metrics.precision * 100).toFixed(1)}%` },
+                { label: "Recall", value: `${(metrics.recall * 100).toFixed(1)}%` },
+                { label: "Specificity", value: `${(metrics.specificity * 100).toFixed(1)}%` },
+                { label: "F1-Score", value: metrics.f1Score.toFixed(3) },
+              ].map((m) => (
+                <div key={m.label} className="rounded-xl border border-white/10 bg-[#04070d]/80 p-3 text-center">
+                  <span className="block font-mono text-[9px] uppercase tracking-wider text-slate-400">{m.label}</span>
+                  <span className="mt-1 block font-mono text-base font-bold text-white tabular-nums">{m.value}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Confusion Matrix and Model metrics */}
-      <div className="lg:col-span-5 space-y-6">
-        {/* Confusion Matrix Card */}
-        <div className="bg-slate-900/30 border border-slate-800 p-6 rounded-3xl">
-          <h3 className="text-sm font-mono font-bold text-slate-200 mb-4 flex items-center gap-2">
-            <Database className="w-4.5 h-4.5 text-purple-400" /> Interactive Confusion Matrix
-          </h3>
-
-          <div className="grid grid-cols-2 gap-2 font-mono text-xs text-center">
-            <div className="p-4 bg-emerald-950/30 border border-emerald-500/20 rounded-xl">
-              <span className="text-[9px] text-slate-500 uppercase">True Positive (TP)</span>
-              <p className="text-lg font-bold text-emerald-400 mt-1">{(rocStats.tpr * 100).toFixed(0)}</p>
-            </div>
-            <div className="p-4 bg-rose-950/30 border border-rose-500/20 rounded-xl">
-              <span className="text-[9px] text-slate-500 uppercase">False Positive (FP)</span>
-              <p className="text-lg font-bold text-rose-400 mt-1">{(rocStats.fpr * 100).toFixed(0)}</p>
-            </div>
-            <div className="p-4 bg-rose-950/30 border border-rose-500/20 rounded-xl">
-              <span className="text-[9px] text-slate-500 uppercase">False Negative (FN)</span>
-              <p className="text-lg font-bold text-rose-400 mt-1">{(100 - rocStats.tpr * 100).toFixed(0)}</p>
-            </div>
-            <div className="p-4 bg-emerald-950/30 border border-emerald-500/20 rounded-xl">
-              <span className="text-[9px] text-slate-500 uppercase">True Negative (TN)</span>
-              <p className="text-lg font-bold text-emerald-400 mt-1">{(100 - rocStats.fpr * 100).toFixed(0)}</p>
-            </div>
+      {/* Feature weights + explanation */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="space-y-4 rounded-3xl border border-white/10 bg-[#070d19]/85 p-6 lg:col-span-6">
+          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <h3 className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-white">
+              <BarChart3 className="h-4 w-4 text-sky-200" /> Example Feature Importance
+            </h3>
+            <span className="font-mono text-[10px] text-slate-400">SYNTHETIC</span>
           </div>
-
-          <p className="text-[10px] text-slate-500 font-mono mt-3 leading-relaxed text-center select-none">
-            *Matrix dynamically updates based on classifier threshold shifts.
-          </p>
-        </div>
-
-        {/* Feature Importance weights */}
-        <div className="bg-slate-900/30 border border-slate-800 p-6 rounded-3xl">
-          <h3 className="text-sm font-mono font-bold text-slate-200 mb-4">
-            XGBoost Feature Importance Weights
-          </h3>
-
-          <div className="space-y-3 font-mono text-[11px]">
-            {FEATURE_WEIGHTS.map((f) => (
-              <div key={f.feat} className="space-y-1.5">
-                <div className="flex justify-between text-slate-400">
-                  <span>{f.feat}</span>
-                  <span>{f.val}%</span>
+          <div className="space-y-4 pt-1">
+            {FEATURE_WEIGHTS.map((fw) => (
+              <div key={fw.feat} className="space-y-1.5">
+                <div className="flex justify-between font-mono text-xs">
+                  <span className="text-slate-200">{fw.feat}</span>
+                  <span className="text-sky-200 tabular-nums">{fw.val}%</span>
                 </div>
-                <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
-                  <div className={`h-full ${f.color}`} style={{ width: `${f.val}%` }}></div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                  <motion.div
+                    initial={prefersReducedMotion ? false : { width: 0 }}
+                    whileInView={{ width: `${fw.val}%` }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.7 }}
+                    className={`h-full rounded-full ${fw.color}`}
+                  />
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+
+        <div className="space-y-3 rounded-3xl border border-white/10 bg-[#070d19]/85 p-6 lg:col-span-6">
+          <h3 className="flex items-center gap-2 border-b border-white/10 pb-3 font-mono text-xs font-bold uppercase tracking-wider text-white">
+            <Info className="h-4 w-4 text-sky-200" /> Methodology Notes
+          </h3>
+          <div className="space-y-3 text-xs leading-relaxed text-slate-300">
+            <p>
+              <strong className="text-white">Asymmetric Error Costs:</strong> In anomaly detection,
+              false negatives (missed events) and false positives (analyst fatigue) carry different
+              costs—threshold calibration balances the two directly.
+            </p>
+            <p>
+              <strong className="text-white">Exact Formula:</strong> This simulator evaluates{" "}
+              <code className="rounded bg-white/8 px-1 py-0.5 font-mono text-sky-200">FPR = (1−τ)²</code>{" "}
+              and{" "}
+              <code className="rounded bg-white/8 px-1 py-0.5 font-mono text-sky-200">TPR = 1−τ²</code>,
+              whose exact AUC is 5/6 ≈ 0.833 and whose peak Youden’s J (0.500) occurs at τ = 0.50.
+            </p>
+            <p className="text-slate-400">
+              Note: All numbers on this panel are synthetic educational simulations, not live production
+              telemetry.
+            </p>
           </div>
         </div>
       </div>

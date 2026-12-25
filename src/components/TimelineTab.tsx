@@ -1,164 +1,243 @@
-import React from "react";
-import { motion } from "motion/react";
-import { Sliders, FileDown, FileText, Award } from "lucide-react";
-import { TIMELINE_MILESTONES, EXPERIENCE_DATA } from "../data";
+import React, { useState, useRef, useEffect } from "react";
+import { Briefcase, Check, Code2, Copy, FileDown, FileText, GraduationCap, Server, Sliders } from "lucide-react";
+import { EXPERIENCE_DATA, TIMELINE_MILESTONES } from "../data";
+import { CONTACT_EMAIL, SOCIAL_LINKS } from "../constants";
 
 interface TimelineTabProps {
-  copiedCodeId: string | null;
-  onCopyCode: (id: string, code: string) => void;
   onAskAi: (prompt: string) => void;
 }
 
-export default function TimelineTab({
-  copiedCodeId,
-  onCopyCode,
-  onAskAi
-}: TimelineTabProps) {
+export default function TimelineTab({ onAskAi }: TimelineTabProps) {
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const handleCopyCode = async (id: string, code: string) => {
+    if (!navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedId(id);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedId(null), 1800);
+    } catch {
+      setCopiedId(null);
+    }
+  };
+
   return (
-    <div id="timeline-tab" className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-      <div className="lg:col-span-12">
-        <span className="text-xs text-blue-400 font-mono tracking-widest uppercase">JOURNEY</span>
-        <h2 className="text-3xl font-display font-bold text-white mt-1">Timeline & Interactive Resume</h2>
-        <p className="text-xs text-slate-400 mt-1">
-          The career and academic milestone progression representing B.Tech beginnings to active cloud network architectures.
-        </p>
+    <div id="timeline-tab">
+      {/* Screen layout */}
+      <div className="space-y-8 print:hidden">
+        <div className="space-y-2 border-b border-white/10 pb-6">
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-200">
+            Journey &amp; Resume
+          </span>
+          <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
+            Experience &amp; Timeline
+          </h2>
+          <p className="max-w-2xl text-sm leading-relaxed text-slate-400">
+            Academic foundations, applied internships across software, telecom, and data science,
+            and leadership work building NCC-CMAS.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          {/* Timeline flow */}
+          <div className="rounded-3xl border border-white/10 bg-[#070d19]/85 p-6 sm:p-8 lg:col-span-6">
+            <h3 className="mb-8 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-white">
+              <Sliders className="h-4 w-4 text-sky-200" /> Academic &amp; Engineering Track
+            </h3>
+
+            <div className="relative ml-3 space-y-7 border-l border-white/15 pl-8">
+              {TIMELINE_MILESTONES.map((milestone) => (
+                <div key={`${milestone.year}-${milestone.title}`} className="relative">
+                  <span className="absolute top-0 -left-[45px] flex h-6 w-6 items-center justify-center rounded-lg border border-white/20 bg-[#081020] text-sky-200">
+                    {milestone.type === "academic" && <GraduationCap className="h-3.5 w-3.5" />}
+                    {milestone.type === "project" && <Code2 className="h-3.5 w-3.5" />}
+                    {milestone.type === "deployment" && <Server className="h-3.5 w-3.5" />}
+                    {milestone.type === "research" && <Briefcase className="h-3.5 w-3.5" />}
+                  </span>
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                    <span className="font-mono text-[11px] font-semibold text-sky-200">{milestone.year}</span>
+                    <h4 className="mt-1 font-display text-base font-bold text-white">{milestone.title}</h4>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{milestone.description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Resume Card & Experience Stack */}
+          <div className="space-y-6 lg:col-span-6">
+            <div className="rounded-3xl border border-white/15 bg-gradient-to-br from-[#0e1a32] to-[#060b16] p-6">
+              <span className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-200">
+                Print-Ready ATS Layout
+              </span>
+              <h3 className="mt-3 font-display text-xl font-bold text-white">Ravi_Ranjan_Singh_Resume.pdf</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                Clean single-page black-and-white resume formatted for ATS parsing and browser PDF
+                export via Print → Save as PDF.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-[#04070d] transition hover:bg-slate-200"
+                >
+                  <FileDown className="h-4 w-4" /> Print / Save PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onAskAi("Summarize Ravi's background and key experience for a recruiter.")}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 font-mono text-xs text-white transition hover:bg-white/10"
+                >
+                  <FileText className="h-4 w-4 text-sky-200" /> AI Recruiter Summary
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {EXPERIENCE_DATA.map((exp) => (
+                <article key={exp.id} className="space-y-3 rounded-2xl border border-white/10 bg-[#070d19]/85 p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h4 className="font-display text-base font-bold text-white">{exp.role}</h4>
+                      <p className="mt-0.5 font-mono text-[11px] text-sky-200">
+                        {exp.company} · {exp.location}
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                        exp.status === "active"
+                          ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
+                          : "border-white/10 bg-white/5 text-slate-300"
+                      }`}
+                    >
+                      {exp.status === "active" ? "Active" : exp.period}
+                    </span>
+                  </div>
+
+                  {exp.status === "active" && (
+                    <p className="font-mono text-[10px] text-slate-400">{exp.period}</p>
+                  )}
+
+                  <ul className="space-y-1.5 text-xs leading-relaxed text-slate-300">
+                    {exp.responsibilities.map((r) => (
+                      <li key={r} className="flex items-start gap-2">
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-sky-200" />
+                        <span>{r}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {exp.codeSnippet && (
+                    <details className="rounded-xl border border-white/10 bg-[#04070d]/80">
+                      <summary className="flex cursor-pointer items-center justify-between px-3 py-2 font-mono text-[10px] text-slate-300 hover:text-white">
+                        <span>Reference implementation snippet</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            void handleCopyCode(exp.id, exp.codeSnippet ?? "");
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-sky-200"
+                        >
+                          {copiedId === exp.id ? <Check className="h-3 w-3 text-emerald-300" /> : <Copy className="h-3 w-3" />}
+                          {copiedId === exp.id ? "Copied" : "Copy"}
+                        </button>
+                      </summary>
+                      <pre className="overflow-x-auto border-t border-white/10 p-3 font-mono text-[10px] leading-relaxed text-slate-200">
+                        {exp.codeSnippet}
+                      </pre>
+                    </details>
+                  )}
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Timelines network mapping with staggered animation */}
-      <motion.div 
-        variants={{
-          hidden: { opacity: 0 },
-          visible: { opacity: 1, transition: { staggerChildren: 0.05 } }
-        }}
-        initial="hidden"
-        animate="visible"
-        className="lg:col-span-7 bg-slate-950/80 border border-slate-900 p-6 rounded-3xl"
-      >
-        <h3 className="text-sm font-mono font-bold text-slate-200 mb-6 flex items-center gap-2">
-          <Sliders className="w-4.5 h-4.5 text-blue-400" /> Career Milestones Flow
-        </h3>
-
-        <div className="relative border-l border-slate-800 ml-4 space-y-6">
-          {TIMELINE_MILESTONES.map((milestone, idx) => (
-            <motion.div 
-              key={idx} 
-              variants={{
-                hidden: { opacity: 0, x: -10 },
-                visible: { opacity: 1, x: 0, transition: { duration: 0.4 } }
-              }}
-              className="relative pl-8 group"
-            >
-              {/* Circle marker */}
-              <div className="absolute left-0 top-1.5 -translate-x-1/2 w-3.5 h-3.5 bg-slate-950 border-2 border-blue-500 rounded-full group-hover:border-cyan-400 transition-colors z-10" />
-              
-              <span className="text-xs font-mono font-extrabold text-blue-400">
-                {milestone.year}
-              </span>
-              <h4 className="text-base font-bold text-slate-100 group-hover:text-white transition-colors mt-0.5">
-                {milestone.title}
-              </h4>
-              <p className="text-xs text-slate-400 font-light mt-1.5 leading-relaxed">
-                {milestone.description}
-              </p>
-            </motion.div>
-          ))}
-        </div>
-      </motion.div>
-
-      {/* Interactive Resume download & specifications */}
-      <div className="lg:col-span-5 space-y-6">
-        <motion.div 
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="bg-slate-900/30 border border-slate-800 p-6 rounded-3xl"
-        >
-          <span className="text-[9px] font-mono px-2 py-0.5 bg-slate-800 text-sky-400 rounded-md select-none">
-            ATS_RESUME_PROFILER
-          </span>
-          <h3 className="text-base font-bold text-slate-100 mt-3 font-display">Ravi_Ranjan_Resume.pdf</h3>
-          <p className="text-xs text-slate-400 mt-1.5 font-light leading-relaxed">
-            Fully parsed and structured according to standard cybersecurity and ATS keyword algorithms. Contains extensive indices for Next.js, OSPF, Routing tables, and JWT authentication tokens.
+      {/* Print-only 1-page ATS Resume */}
+      <div className="print-only hidden w-full bg-white p-2 font-sans text-xs leading-normal text-black">
+        <div className="mb-3 border-b border-black pb-2.5 text-center">
+          <p className="text-xl font-bold uppercase tracking-wider text-black">Ravi Ranjan Singh</p>
+          <p className="mt-1 font-mono text-[9.5px] text-black">
+            Ranchi, Jharkhand, India · {CONTACT_EMAIL}
           </p>
+          <p className="mt-1 font-mono text-[9.5px] text-black">
+            <a href={SOCIAL_LINKS.github}>github.com/Hellthefox808</a> ·{" "}
+            <a href={SOCIAL_LINKS.linkedin}>linkedin.com/in/ravi-ranjan-singh-0808ii</a>
+          </p>
+        </div>
 
-          <div className="mt-6 space-y-2.5">
-            <button
-              onClick={() => {
-                window.print();
-              }}
-              className="w-full py-2.5 bg-white text-black font-semibold text-xs uppercase tracking-wider rounded-xl flex items-center justify-center gap-1.5 hover:bg-slate-200 transition-colors cursor-pointer"
-            >
-              <FileDown className="w-4 h-4" /> Print PDF Profile
-            </button>
-            <button
-              onClick={() => {
-                onAskAi("Generate an executive summary of Ravi's professional background.");
-              }}
-              className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-mono rounded-xl flex items-center justify-center gap-1.5 border border-slate-800 cursor-pointer"
-            >
-              <FileText className="w-4 h-4" /> Generate Executive Summary
-            </button>
+        <section className="mb-3">
+          <h2 className="mb-1.5 border-b border-black pb-0.5 text-[11px] font-bold uppercase tracking-wider text-black">
+            Education
+          </h2>
+          <div className="space-y-1.5 text-[10px]">
+            <div className="flex justify-between">
+              <div>
+                <strong>Sarala Birla University</strong> — B.Tech CSE (Data Science &amp; Cloud Computing)
+              </div>
+              <span className="font-mono font-bold">2023 – 2027</span>
+            </div>
+            <div className="flex justify-between">
+              <div>
+                <strong>Army Public School</strong> — Senior Secondary (Class XII)
+              </div>
+              <span className="font-mono font-bold">2021 – 2023</span>
+            </div>
+            <div className="flex justify-between">
+              <div>
+                <strong>Army Public School</strong> — Matriculation (Class X)
+              </div>
+              <span className="font-mono font-bold">2011 – 2021</span>
+            </div>
           </div>
-        </motion.div>
+        </section>
 
-        {/* Experience glass card stack */}
-        <div className="space-y-4">
-          <span className="text-xs font-mono text-slate-500 uppercase block select-none">INTERNSHIPS & ARCHITECTURES</span>
-          <motion.div
-            variants={{
-              hidden: { opacity: 0 },
-              visible: { opacity: 1, transition: { staggerChildren: 0.08 } }
-            }}
-            initial="hidden"
-            animate="visible"
-            className="space-y-4"
-          >
+        <section className="mb-3">
+          <h2 className="mb-1.5 border-b border-black pb-0.5 text-[11px] font-bold uppercase tracking-wider text-black">
+            Experience &amp; Applied Projects
+          </h2>
+          <div className="space-y-2">
             {EXPERIENCE_DATA.map((exp) => (
-              <motion.div 
-                key={exp.id} 
-                variants={{
-                  hidden: { opacity: 0, y: 15 },
-                  visible: { opacity: 1, y: 0, transition: { duration: 0.4 } }
-                }}
-                whileHover={{ y: -2 }}
-                className="bg-slate-950 border border-slate-900 p-5 rounded-2xl space-y-3"
-              >
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-100">{exp.role}</h4>
-                    <p className="text-xs text-slate-500 font-mono">{exp.company} | {exp.period}</p>
-                  </div>
-                  <span className="text-[10px] text-sky-400 font-mono bg-sky-950 px-2 py-0.5 rounded border border-sky-850 select-none">
-                    ACTIVE
-                  </span>
+              <div key={exp.id}>
+                <div className="flex justify-between text-[10.5px]">
+                  <strong>{exp.role}</strong>
+                  <span className="font-mono font-bold">{exp.period}</span>
                 </div>
-
-                <ul className="space-y-1.5 text-xs text-slate-400 list-disc pl-4 font-light">
-                  {exp.responsibilities.map((resp, i) => (
-                    <li key={i}>{resp}</li>
+                <div className="mb-0.5 flex justify-between text-[9.5px] italic">
+                  <span>{exp.company}</span>
+                  <span className="font-mono">{exp.location}</span>
+                </div>
+                <ul className="list-disc space-y-0.5 pl-4 text-[10px]">
+                  {exp.responsibilities.map((r) => (
+                    <li key={r}>{r}</li>
                   ))}
                 </ul>
-
-                {exp.codeSnippet && (
-                  <div className="border-t border-slate-900 pt-3">
-                    <div className="flex justify-between items-center text-[10px] text-slate-500 mb-1.5 font-mono">
-                      <span>SYSTEM SUB-PIPELINE CONFIG</span>
-                      <button
-                        onClick={() => onCopyCode(exp.id, exp.codeSnippet || "")}
-                        className="hover:text-white transition-colors cursor-pointer"
-                      >
-                        {copiedCodeId === exp.id ? "Copied! [OK]" : "Copy Code"}
-                      </button>
-                    </div>
-                    <pre className="text-[9px] font-mono text-slate-300 bg-slate-900/60 p-2.5 rounded-lg overflow-x-auto max-h-[100px] leading-relaxed">
-                      {exp.codeSnippet}
-                    </pre>
-                  </div>
-                )}
-              </motion.div>
+              </div>
             ))}
-          </motion.div>
-        </div>
+          </div>
+        </section>
+
+        <section>
+          <h2 className="mb-1.5 border-b border-black pb-0.5 text-[11px] font-bold uppercase tracking-wider text-black">
+            Technical Skills &amp; Verified Credentials
+          </h2>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-[10px]">
+            <div><strong>Languages:</strong> TypeScript, JavaScript, Python, SQL, Dart, Kotlin</div>
+            <div><strong>Frameworks:</strong> React 19, Node.js, Express, LangChain, Three.js, Scikit-Learn</div>
+            <div><strong>Cloud &amp; Networking:</strong> AWS, Docker, GPON/FTTH, Cisco IOS, Redis, Supabase</div>
+            <div><strong>Credentials:</strong> AWS AI Security &amp; Governance, Cisco SDSI, CCNA (ENSA, SRWE, ITN), Python 1 &amp; 2</div>
+          </div>
+        </section>
       </div>
     </div>
   );

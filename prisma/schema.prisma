@@ -1,0 +1,82 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Enterprise Project Model mapping
+model Project {
+  id           String   @id @default(uuid())
+  title        String   @db.VarChar(100)
+  category     String   @db.VarChar(50)
+  description  String   @db.Text
+  techStack    Json     // Array of tech tags: String[]
+  architecture String   @db.Text
+  challenges   String   @db.Text
+  modules      Json     // Array of compliance modules: String[]
+  githubUrl    String?  @db.VarChar(255)
+  demoUrl      String?  @db.VarChar(255)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([category])
+}
+
+// Enterprise Skill Matrix Model mapping
+model Skill {
+  id          String   @id @default(uuid())
+  name        String   @db.VarChar(100)
+  category    String   @db.VarChar(50) // e.g., "fullstack", "security", "ai"
+  proficiency Int      @db.Integer      // scale of 1-100
+  projects    Json     // Associated projects: String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+}
+
+// SIEM Threat Incident Model mapping for security logs
+model SecurityIncident {
+  id        String   @id @default(uuid())
+  time      DateTime @default(now())
+  source    String   @db.VarChar(45) // supports IPv4 and IPv6 addresses
+  type      String   @db.VarChar(100)
+  severity  Severity
+  status    String   @db.VarChar(50)
+  createdAt DateTime @default(now())
+
+  @@index([severity])
+  @@index([createdAt(sort: Desc)])
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+// AI Conversation History Model mapping
+model ChatSession {
+  id        String        @id @default(uuid())
+  createdAt DateTime      @default(now())
+  messages  ChatMessage[]
+}
+
+model ChatMessage {
+  id        String      @id @default(uuid())
+  sessionId String
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      Role
+  content   String      @db.Text
+  timestamp DateTime    @default(now())
+
+  @@index([sessionId])
+}
+
+enum Role {
+  USER
+  MODEL
+}

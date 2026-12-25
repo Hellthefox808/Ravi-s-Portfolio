@@ -1,547 +1,387 @@
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
   Activity,
-  Code,
-  Database,
   Award,
-  Cpu,
-  Globe,
-  Shield,
-  Network,
+  Briefcase,
   ChevronRight,
+  Code,
+  Cpu,
+  Database,
+  FileDown,
+  Globe,
   MessageSquare,
-  Github
+  Shield,
 } from "lucide-react";
 import { PORTFOLIO_METRICS } from "../data";
+import { SOCIAL_LINKS } from "../constants";
 import type { ActiveTab } from "../types";
+import TiltCard from "./TiltCard";
 
 interface DashboardTabProps {
   setActiveTab: (tab: ActiveTab) => void;
-  setNetsecSubTab: (subTab: "networking" | "security" | "blueprints") => void;
   setIsAiOpen: (open: boolean) => void;
 }
 
-export default function DashboardTab({
-  setActiveTab,
-  setNetsecSubTab,
-  setIsAiOpen
-}: DashboardTabProps) {
-  const [hoveredSatellite, setHoveredSatellite] = useState<"skills" | "security" | "network" | null>(null);
+export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTabProps) {
+  const [hoveredSatellite, setHoveredSatellite] = useState<"skills" | "projects" | "security" | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+
+  const orbitPaused = hoveredSatellite !== null || Boolean(prefersReducedMotion);
+
+  const handlePrintResume = () => {
+    setActiveTab("timeline");
+    window.setTimeout(() => window.print(), 250);
+  };
 
   return (
     <motion.div
       id="dashboard-tab"
-      initial="hidden"
-      animate="visible"
-      variants={{
-        hidden: { opacity: 0 },
-        visible: {
-          opacity: 1,
-          transition: { staggerChildren: 0.15 }
-        }
-      }}
-      className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+      className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12"
     >
-      {/* Left Column: Hero branding */}
-      <motion.div
-        variants={{
-          hidden: { opacity: 0, y: 30 },
-          visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } }
-        }}
-        className="lg:col-span-5 xl:col-span-4 flex flex-col justify-center"
-      >
-        <span className="text-sky-500 font-mono text-xs tracking-[0.4em] mb-4 block uppercase font-bold">
-          ESTABLISHED RANCHI_INDIA
-        </span>
-        
-        <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-extrabold tracking-tighter leading-[1.05] mb-6">
-          RAVI RANJAN{" "}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-white/80 to-slate-500">
-            SINGH
+      {/* Left column: Identity, concise natural bio, and primary CTAs */}
+      <div className="flex flex-col justify-center lg:col-span-5 xl:col-span-4">
+        <div className="mb-4 flex items-center gap-2">
+          <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+          <span className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-slate-300">
+            Ranchi, India · Open to Internships & Roles
           </span>
+        </div>
+
+        {/* Profile photo card with subtle 3D tilt */}
+        <div className="group relative mb-6 h-40 w-40 sm:h-44 sm:w-44">
+          <TiltCard className="h-full w-full rounded-3xl border border-white/15 bg-[#0a1222]/85 p-1.5 shadow-2xl">
+            <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[18px] border border-white/10 bg-[#050a14]">
+              {avatarFailed ? (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-center font-mono">
+                  <span className="font-display text-4xl font-bold text-white">R</span>
+                  <span className="text-[9px] uppercase tracking-widest text-slate-400">Ravi Singh</span>
+                </div>
+              ) : (
+                <img
+                  src={SOCIAL_LINKS.avatar}
+                  alt="Portrait of Ravi Ranjan Singh"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  onError={() => setAvatarFailed(true)}
+                />
+              )}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#04070d]/70 via-transparent to-transparent" />
+              <div className="absolute bottom-2 left-2.5 flex items-center gap-1.5 rounded-md border border-white/15 bg-[#04070d]/85 px-2 py-0.5 font-mono text-[9px] font-semibold text-slate-200 backdrop-blur-md">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <span>23.34° N</span>
+              </div>
+            </div>
+          </TiltCard>
+        </div>
+
+        <h1 className="font-display text-4xl font-bold leading-[1.02] tracking-tight text-white sm:text-5xl xl:text-[54px]">
+          Ravi Ranjan
+          <span className="block text-sky-200">Singh</span>
         </h1>
 
-        <p className="text-slate-300 text-sm md:text-base leading-relaxed mb-6 font-light">
-          I am a <strong className="text-white font-semibold">B.Tech Computer Science student</strong> specializing in <span className="text-sky-400 font-medium">Data Science</span> and <span className="text-purple-400 font-medium">Cloud Computing</span>, with a strong interest in building scalable systems, solving complex problems, and continuously learning how technology shapes the world around us.
+        <p className="mt-3 font-mono text-xs uppercase tracking-[0.16em] text-slate-300">
+          Software Engineering · Applied AI · Cloud Computing
         </p>
 
-        {/* Enhanced Bio & Professional Statement */}
-        <div className="space-y-4 mb-8">
-          <p className="text-slate-400 text-[13px] leading-relaxed border-l-2 border-sky-500/40 pl-4">
-            My foundation is built on <strong className="text-slate-200">Data Structures & Algorithms</strong>, which has taught me to approach challenges with structure, logic, and clarity. Over time, this has led me to explore Data Science, Artificial Intelligence, Cloud Computing, Cybersecurity, and Networking—areas where I enjoy turning ideas into practical solutions.
-          </p>
+        <p className="mt-4 text-sm leading-relaxed text-slate-300">
+          B.Tech Computer Science student at Sarala Birla University focused on building reliable
+          full-stack software, offline-first AI systems, and secure cloud and network architectures.
+        </p>
 
-          <div className="grid grid-cols-1 gap-3 pt-2">
-            <div className="bg-white/3 border border-white/5 rounded-xl p-3.5 hover:border-purple-500/20 transition-all">
-              <span className="text-[10px] font-mono text-purple-400 uppercase tracking-wider block mb-1">CORE INTERESTS</span>
-              <ul className="space-y-1.5 text-xs text-slate-300">
-                <li className="flex items-start gap-1.5">
-                  <span className="text-purple-400 mt-1">•</span>
-                  <span><strong className="text-slate-200">Data Science & AI:</strong> Using data to uncover insights and build intelligent applications.</span>
-                </li>
-                <li className="flex items-start gap-1.5">
-                  <span className="text-purple-400 mt-1">•</span>
-                  <span><strong className="text-slate-200">Cloud Computing:</strong> Exploring scalable, reliable, and cloud-native solutions.</span>
-                </li>
-                <li className="flex items-start gap-1.5">
-                  <span className="text-purple-400 mt-1">•</span>
-                  <span><strong className="text-slate-200">Cybersecurity & Networking:</strong> Understanding how systems communicate, operate, and stay secure.</span>
-                </li>
-              </ul>
-            </div>
+        <p className="mt-3 border-l-2 border-sky-300/40 pl-3.5 text-xs leading-relaxed text-slate-400">
+          Grounded in Data Structures &amp; Algorithms with hands-on experience across React 19,
+          TypeScript, Node.js, Python, Cisco CCNA labs, and BSNL optical telecom infrastructure.
+        </p>
 
-            <div className="bg-white/3 border border-white/5 rounded-xl p-3.5 hover:border-sky-400/20 transition-all">
-              <span className="text-[10px] font-mono text-sky-400 uppercase tracking-wider block mb-1">CISCO & CERTIFICATIONS</span>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                I hold <strong className="text-slate-100">7 Cisco Networking Academy certifications</strong>, including the complete <span className="text-sky-400 font-medium">CCNA learning pathway</span>, along with certifications in Data Science, Modern AI, and Python. These certifications have strengthened both my technical knowledge and my commitment to continuous growth.
-              </p>
-            </div>
-
-            <div className="bg-white/3 border border-white/5 rounded-xl p-3.5 hover:border-emerald-500/20 transition-all">
-              <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-wider block mb-1">COLLABORATION & VALUES</span>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Beyond technical skills, I enjoy working with people, leading initiatives, and contributing to projects where collaboration and execution matter. I believe strong teams are built on accountability, communication, and a shared commitment to excellence.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Dynamic Call to Actions */}
-        <div className="flex flex-wrap gap-4">
+        {/* Primary calls to action */}
+        <div className="mt-6 flex flex-wrap gap-3">
           <button
+            type="button"
             onClick={() => setIsAiOpen(true)}
-            className="px-6 py-3 bg-white text-black font-semibold text-xs uppercase tracking-wider rounded-full hover:bg-slate-200 transition-all shadow-[0_4px_20px_rgba(255,255,255,0.15)] flex items-center gap-2 cursor-pointer"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-[#04070d] shadow-lg transition hover:bg-slate-200 active:scale-[0.98]"
           >
-            <MessageSquare className="w-3.5 h-3.5" /> Initiate AI Chat
+            <MessageSquare className="h-3.5 w-3.5" /> Ask Ravi AI
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab("projects")}
-            className="px-6 py-3 bg-white/5 border border-white/10 text-white font-semibold text-xs uppercase tracking-wider rounded-full hover:bg-white/10 transition-all flex items-center gap-2 cursor-pointer"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white transition hover:border-sky-300/40 hover:bg-white/[0.1] active:scale-[0.98]"
           >
-            <Code className="w-3.5 h-3.5" /> View Project Universe
+            <Code className="h-3.5 w-3.5 text-sky-200" /> View Projects
+          </button>
+          <button
+            type="button"
+            onClick={handlePrintResume}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-transparent px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:border-white/25 hover:text-white active:scale-[0.98]"
+          >
+            <FileDown className="h-3.5 w-3.5" /> Resume PDF
           </button>
         </div>
+      </div>
 
+      {/* Center column: Responsive 3D-feel orbital constellation */}
+      <div className="flex flex-col items-center justify-center py-2 lg:col-span-4 xl:col-span-5">
+        <div className="flex h-[250px] w-full items-center justify-center sm:h-[310px] md:h-[340px]">
+          <div
+            className={`relative h-80 w-80 shrink-0 origin-center scale-[0.74] rounded-full sm:scale-90 md:scale-100 ${
+              orbitPaused ? "" : "animate-orbit-cw"
+            }`}
+            style={{ animationPlayState: orbitPaused ? "paused" : "running" }}
+          >
+            {/* Concentric orbital rings */}
+            <div className="pointer-events-none absolute inset-0 rounded-full border border-white/10" />
+            <div className="pointer-events-none absolute inset-9 rounded-full border border-dashed border-white/10" />
+            <div className="pointer-events-none absolute inset-[34px] rounded-full border border-sky-200/15" />
 
-      </motion.div>
+            {/* Connector lines */}
+            <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 320 320" aria-hidden="true">
+              <path
+                d="M 160,160 L 160,34"
+                stroke={hoveredSatellite === "skills" ? "rgba(186,230,253,0.95)" : "rgba(147,197,253,0.28)"}
+                strokeWidth={hoveredSatellite === "skills" ? "2" : "1.2"}
+                strokeDasharray="4 4"
+                fill="none"
+              />
+              <path
+                d="M 160,160 L 54,234"
+                stroke={hoveredSatellite === "projects" ? "rgba(186,230,253,0.95)" : "rgba(147,197,253,0.28)"}
+                strokeWidth={hoveredSatellite === "projects" ? "2" : "1.2"}
+                strokeDasharray="4 4"
+                fill="none"
+              />
+              <path
+                d="M 160,160 L 266,234"
+                stroke={hoveredSatellite === "security" ? "rgba(186,230,253,0.95)" : "rgba(147,197,253,0.28)"}
+                strokeWidth={hoveredSatellite === "security" ? "2" : "1.2"}
+                strokeDasharray="4 4"
+                fill="none"
+              />
+            </svg>
 
-      <motion.div 
-        variants={{
-          hidden: { opacity: 0, scale: 0.95 },
-          visible: { opacity: 1, scale: 1, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } }
-        }}
-        className="lg:col-span-4 xl:col-span-5 flex flex-col items-center justify-center py-6 relative"
-      >
-        <div className="relative w-80 h-80 rounded-full flex items-center justify-center bg-slate-950/30">
-          
-          {/* Holographic Radar Circular Sweeps */}
-          <div className="absolute inset-0 rounded-full border border-slate-900/40 pointer-events-none z-0" />
-          <div className="absolute inset-10 rounded-full border border-slate-900/30 pointer-events-none z-0" />
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ repeat: Infinity, duration: 50, ease: "linear" }}
-            className="absolute inset-16 rounded-full border border-dashed border-purple-500/5 pointer-events-none z-0"
-          />
-          <motion.div
-            animate={{ rotate: -360 }}
-            transition={{ repeat: Infinity, duration: 75, ease: "linear" }}
-            className="absolute inset-24 rounded-full border border-dashed border-cyan-500/5 pointer-events-none z-0"
-          />
-
-          {/* SVG Connector Pathways */}
-          <svg className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-visible" viewBox="0 0 320 320">
-            <defs>
-              <linearGradient id="cyan-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#22d3ee" stopOpacity="0.1" />
-              </linearGradient>
-              <linearGradient id="rose-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.1" />
-              </linearGradient>
-              <linearGradient id="blue-gradient" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.1" />
-              </linearGradient>
-            </defs>
-
-            {/* Skills Galaxy Line */}
-            <motion.path
-              d="M 160,160 L 160,25"
-              stroke={hoveredSatellite === "skills" ? "url(#cyan-gradient)" : "rgba(255,255,255,0.06)"}
-              strokeWidth={hoveredSatellite === "skills" ? "2.5" : "1"}
-              strokeDasharray={hoveredSatellite === "skills" ? "6,4" : "2,6"}
-              animate={hoveredSatellite === "skills" ? { strokeDashoffset: [0, -20] } : { strokeDashoffset: 0 }}
-              transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
-              fill="none"
-            />
-            {/* Skills Galaxy Data Signal Pulse */}
-            <motion.path
-              d="M 160,160 L 160,25"
-              stroke="#22d3ee"
-              strokeWidth="2"
-              strokeDasharray="6, 160"
-              animate={{ strokeDashoffset: [160, 0] }}
-              transition={{ repeat: Infinity, duration: hoveredSatellite === "skills" ? 0.8 : 2.5, ease: "linear" }}
-              fill="none"
-              strokeLinecap="round"
-              opacity={hoveredSatellite === "skills" ? 1 : 0.3}
-            />
-
-            {/* Cyber Sec Line */}
-            <motion.path
-              d="M 160,160 Q 220,180 270,255"
-              stroke={hoveredSatellite === "security" ? "url(#rose-gradient)" : "rgba(255,255,255,0.06)"}
-              strokeWidth={hoveredSatellite === "security" ? "2.5" : "1"}
-              strokeDasharray={hoveredSatellite === "security" ? "6,4" : "2,6"}
-              animate={hoveredSatellite === "security" ? { strokeDashoffset: [0, -20] } : { strokeDashoffset: 0 }}
-              transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
-              fill="none"
-            />
-            {/* Cyber Sec Data Signal Pulse */}
-            <motion.path
-              d="M 160,160 Q 220,180 270,255"
-              stroke="#f43f5e"
-              strokeWidth="2"
-              strokeDasharray="6, 200"
-              animate={{ strokeDashoffset: [200, 0] }}
-              transition={{ repeat: Infinity, duration: hoveredSatellite === "security" ? 0.8 : 2.5, ease: "linear" }}
-              fill="none"
-              strokeLinecap="round"
-              opacity={hoveredSatellite === "security" ? 1 : 0.3}
-            />
-
-            {/* Cisco Net Line */}
-            <motion.path
-              d="M 160,160 Q 100,180 50,255"
-              stroke={hoveredSatellite === "network" ? "url(#blue-gradient)" : "rgba(255,255,255,0.06)"}
-              strokeWidth={hoveredSatellite === "network" ? "2.5" : "1"}
-              strokeDasharray={hoveredSatellite === "network" ? "6,4" : "2,6"}
-              animate={hoveredSatellite === "network" ? { strokeDashoffset: [0, -20] } : { strokeDashoffset: 0 }}
-              transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
-              fill="none"
-            />
-            {/* Cisco Net Data Signal Pulse */}
-            <motion.path
-              d="M 160,160 Q 100,180 50,255"
-              stroke="#3b82f6"
-              strokeWidth="2"
-              strokeDasharray="6, 200"
-              animate={{ strokeDashoffset: [200, 0] }}
-              transition={{ repeat: Infinity, duration: hoveredSatellite === "network" ? 0.8 : 2.5, ease: "linear" }}
-              fill="none"
-              strokeLinecap="round"
-              opacity={hoveredSatellite === "network" ? 1 : 0.3}
-            />
-          </svg>
-
-          {/* Central Multi-Layered Core System */}
-          <div className="relative w-52 h-52 flex items-center justify-center z-10">
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ repeat: Infinity, duration: 30, ease: "linear" }}
-              className="absolute inset-0 rounded-full border border-dashed border-white/5 pointer-events-none"
-              style={{ borderWidth: "1.5px" }}
-            />
-            <motion.div
-              animate={{ rotate: -360 }}
-              transition={{ repeat: Infinity, duration: 20, ease: "linear" }}
-              className="absolute inset-3 rounded-full border border-white/10 border-t-white/30 border-b-white/30 pointer-events-none"
-            />
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ repeat: Infinity, duration: 12, ease: "linear" }}
-              className="absolute inset-6 rounded-full border border-dashed border-white/15 pointer-events-none"
-            />
-
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              animate={{
-                borderColor: hoveredSatellite === "skills" 
-                  ? "rgba(34,211,238,0.5)" 
-                  : hoveredSatellite === "security" 
-                  ? "rgba(244,63,94,0.5)" 
-                  : hoveredSatellite === "network" 
-                  ? "rgba(59,130,246,0.5)" 
-                  : "rgba(255,255,255,0.1)",
-                boxShadow: hoveredSatellite === "skills" 
-                  ? "0 0 50px rgba(34,211,238,0.3), inset 0 0 25px rgba(34,211,238,0.15)" 
-                  : hoveredSatellite === "security" 
-                  ? "0 0 50px rgba(244,63,94,0.3), inset 0 0 25px rgba(244,63,94,0.15)" 
-                  : hoveredSatellite === "network" 
-                  ? "0 0 50px rgba(59,130,246,0.3), inset 0 0 25px rgba(59,130,246,0.15)" 
-                  : "0 0 30px rgba(255,255,255,0.02), inset 0 0 15px rgba(255,255,255,0.02)"
-              }}
-              transition={{ duration: 0.3 }}
-              className="absolute inset-9 rounded-full bg-gradient-to-b from-slate-900/90 via-slate-950/95 to-black border flex flex-col items-center justify-center shadow-2xl cursor-pointer group"
+            {/* Central core */}
+            <div
+              className={`absolute top-1/2 left-1/2 flex h-36 w-36 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-gradient-to-b from-[#0f1a30] to-[#050a14] shadow-2xl ${
+                orbitPaused ? "" : "animate-orbit-ccw"
+              }`}
+              style={{ animationPlayState: orbitPaused ? "paused" : "running" }}
             >
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-white/20" />
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-white/20" />
-              
-              <motion.div
-                animate={hoveredSatellite ? {
-                  scale: [1, 1.08, 1],
-                  rotate: [0, 3, -3, 0],
-                } : {
-                  scale: 1,
-                  rotate: 0,
-                }}
-                transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+              <div className="flex flex-col items-center gap-1.5 text-center">
+                <Cpu className={`h-8 w-8 transition-colors ${hoveredSatellite ? "text-sky-200" : "text-slate-300"}`} />
+                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-300">
+                  {hoveredSatellite ? `${hoveredSatellite}` : "ravios core"}
+                </span>
+              </div>
+            </div>
+
+            {/* Satellite 1: Skills */}
+            <div
+              className={`absolute z-20 ${orbitPaused ? "" : "animate-orbit-ccw-translated"}`}
+              style={{
+                left: "160px",
+                top: "34px",
+                transform: "translate(-50%, -50%)",
+                animationPlayState: orbitPaused ? "paused" : "running",
+              }}
+            >
+              <button
+                id="skills-matrix-btn"
+                type="button"
+                onClick={() => setActiveTab("skills")}
+                onMouseEnter={() => setHoveredSatellite("skills")}
+                onMouseLeave={() => setHoveredSatellite(null)}
+                onFocus={() => setHoveredSatellite("skills")}
+                onBlur={() => setHoveredSatellite(null)}
+                className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-[#070f1e]/95 px-3.5 py-2 font-mono text-[10px] font-semibold text-white shadow-xl backdrop-blur-md transition hover:border-sky-200 hover:bg-white hover:text-[#04070d]"
               >
-                <Cpu className={`w-10 h-10 transition-all duration-300 ${
-                  hoveredSatellite === "skills" ? "text-cyan-400 drop-shadow-[0_0_12px_rgba(34,211,238,0.6)]" :
-                  hoveredSatellite === "security" ? "text-rose-400 drop-shadow-[0_0_12px_rgba(244,63,94,0.6)]" :
-                  hoveredSatellite === "network" ? "text-blue-400 drop-shadow-[0_0_12px_rgba(59,130,246,0.6)]" :
-                  "text-slate-400 group-hover:text-slate-300"
-                }`} />
-              </motion.div>
-              <span className="text-[8px] font-mono mt-1.5 tracking-[0.2em] text-slate-500 font-bold uppercase select-none">
-                {hoveredSatellite ? `${hoveredSatellite}_core` : "skills_core"}
-              </span>
-            </motion.div>
+                <Globe className="h-3.5 w-3.5" /> Skills <ChevronRight className="h-3 w-3 opacity-60" />
+              </button>
+            </div>
+
+            {/* Satellite 2: Projects */}
+            <div
+              className={`absolute z-20 ${orbitPaused ? "" : "animate-orbit-ccw-translated"}`}
+              style={{
+                left: "54px",
+                top: "234px",
+                transform: "translate(-50%, -50%)",
+                animationPlayState: orbitPaused ? "paused" : "running",
+              }}
+            >
+              <button
+                id="projects-universe-btn"
+                type="button"
+                onClick={() => setActiveTab("projects")}
+                onMouseEnter={() => setHoveredSatellite("projects")}
+                onMouseLeave={() => setHoveredSatellite(null)}
+                onFocus={() => setHoveredSatellite("projects")}
+                onBlur={() => setHoveredSatellite(null)}
+                className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-[#070f1e]/95 px-3.5 py-2 font-mono text-[10px] font-semibold text-white shadow-xl backdrop-blur-md transition hover:border-sky-200 hover:bg-white hover:text-[#04070d]"
+              >
+                <Code className="h-3.5 w-3.5" /> Projects <ChevronRight className="h-3 w-3 opacity-60" />
+              </button>
+            </div>
+
+            {/* Satellite 3: Network & Security */}
+            <div
+              className={`absolute z-20 ${orbitPaused ? "" : "animate-orbit-ccw-translated"}`}
+              style={{
+                left: "266px",
+                top: "234px",
+                transform: "translate(-50%, -50%)",
+                animationPlayState: orbitPaused ? "paused" : "running",
+              }}
+            >
+              <button
+                id="netsec-node-btn"
+                type="button"
+                onClick={() => setActiveTab("security")}
+                onMouseEnter={() => setHoveredSatellite("security")}
+                onMouseLeave={() => setHoveredSatellite(null)}
+                onFocus={() => setHoveredSatellite("security")}
+                onBlur={() => setHoveredSatellite(null)}
+                className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-[#070f1e]/95 px-3.5 py-2 font-mono text-[10px] font-semibold text-white shadow-xl backdrop-blur-md transition hover:border-sky-200 hover:bg-white hover:text-[#04070d]"
+              >
+                <Shield className="h-3.5 w-3.5" /> Net &amp; Sec <ChevronRight className="h-3 w-3 opacity-60" />
+              </button>
+            </div>
           </div>
-
-          {/* Floating Node 1: SKILLS MATRIX */}
-          <motion.button
-            id="skills-matrix-btn"
-            onClick={() => {
-              setActiveTab("skills");
-            }}
-            onMouseEnter={() => setHoveredSatellite("skills")}
-            onMouseLeave={() => setHoveredSatellite(null)}
-            whileHover={{ scale: 1.05, y: -4 }}
-            animate={{ y: [0, -3, 0] }}
-            transition={{
-              y: { repeat: Infinity, duration: 5, ease: "easeInOut" },
-              default: { duration: 0.2 }
-            }}
-            className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-slate-950/85 border border-cyan-500/30 px-4 py-2.5 rounded-xl text-[10px] font-mono text-cyan-400 hover:text-white hover:border-cyan-400 hover:shadow-[0_0_25px_rgba(34,211,238,0.4)] backdrop-blur-md transition-all flex items-center gap-2 z-20 cursor-pointer shadow-xl group/btn"
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-60"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400"></span>
-            </span>
-            <Globe className="w-3.5 h-3.5 group-hover/btn:rotate-45 transition-transform duration-500" />
-            <span className="font-bold tracking-wider">SKILLS MATRIX</span>
-            <ChevronRight className="w-3 h-3 text-cyan-500/50 group-hover/btn:text-white group-hover/btn:translate-x-0.5 transition-all" />
-          </motion.button>
-
-          {/* Floating Node 2: CYBER SEC */}
-          <motion.button
-            id="cyber-sec-btn"
-            onClick={() => {
-              setActiveTab("netsec");
-              setNetsecSubTab("security");
-            }}
-            onMouseEnter={() => setHoveredSatellite("security")}
-            onMouseLeave={() => setHoveredSatellite(null)}
-            whileHover={{ scale: 1.05, y: -4 }}
-            animate={{ y: [0, 3, 0] }}
-            transition={{
-              y: { repeat: Infinity, duration: 4.5, ease: "easeInOut", delay: 1 },
-              default: { duration: 0.2 }
-            }}
-            className="absolute bottom-6 right-0 translate-x-1/3 bg-slate-950/85 border border-rose-500/30 px-4 py-2.5 rounded-xl text-[10px] font-mono text-rose-400 hover:text-white hover:border-rose-400 hover:shadow-[0_0_25px_rgba(244,63,94,0.4)] backdrop-blur-md transition-all flex items-center gap-2 z-20 cursor-pointer shadow-xl group/btn"
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-60"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-400"></span>
-            </span>
-            <Shield className="w-3.5 h-3.5 group-hover/btn:scale-110 transition-transform duration-300" />
-            <span className="font-bold tracking-wider">CYBER_SEC</span>
-            <ChevronRight className="w-3 h-3 text-rose-500/50 group-hover/btn:text-white group-hover/btn:translate-x-0.5 transition-all" />
-          </motion.button>
-
-          {/* Floating Node 3: CISCO NET */}
-          <motion.button
-            id="cisco-net-btn"
-            onClick={() => {
-              setActiveTab("netsec");
-              setNetsecSubTab("networking");
-            }}
-            onMouseEnter={() => setHoveredSatellite("network")}
-            onMouseLeave={() => setHoveredSatellite(null)}
-            whileHover={{ scale: 1.05, y: -4 }}
-            animate={{ y: [0, 3, 0] }}
-            transition={{
-              y: { repeat: Infinity, duration: 4.8, ease: "easeInOut", delay: 0.5 },
-              default: { duration: 0.2 }
-            }}
-            className="absolute bottom-6 left-0 -translate-x-1/3 bg-slate-950/85 border border-blue-500/30 px-4 py-2.5 rounded-xl text-[10px] font-mono text-blue-400 hover:text-white hover:border-blue-400 hover:shadow-[0_0_25px_rgba(59,130,246,0.4)] backdrop-blur-md transition-all flex items-center gap-2 z-20 cursor-pointer shadow-xl group/btn"
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-60"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-400"></span>
-            </span>
-            <Network className="w-3.5 h-3.5 group-hover/btn:rotate-90 transition-transform duration-500" />
-            <span className="font-bold tracking-wider">CISCO_NET</span>
-            <ChevronRight className="w-3 h-3 text-blue-500/50 group-hover/btn:text-white group-hover/btn:translate-x-0.5 transition-all" />
-          </motion.button>
-
         </div>
 
-        {/* Telemetry Dossier Panel overlay on hover */}
-        <div className="text-center mt-8 min-h-[64px] max-w-xs flex flex-col justify-center">
+        {/* Status dossier */}
+        <div className="mt-4 min-h-[88px] w-full max-w-sm rounded-2xl border border-white/10 bg-[#070e1c]/80 p-4 text-center backdrop-blur-md">
           <AnimatePresence mode="wait">
-            {hoveredSatellite === "skills" && (
-              <motion.div
-                key="skills-text"
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -5 }}
-                transition={{ duration: 0.15 }}
-                className="space-y-1"
-              >
-                <p className="text-xs text-cyan-400 uppercase tracking-widest font-mono font-bold flex items-center justify-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                  EXPLORE SKILLS MATRIX
-                </p>
-                <p className="text-[10px] text-slate-400 font-mono leading-relaxed">
-                  Map and visualize 25+ key tools: Python, Machine Learning, Data Structures, React, and Backend scale frameworks.
-                </p>
-              </motion.div>
-            )}
-            {hoveredSatellite === "security" && (
-              <motion.div
-                key="security-text"
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -5 }}
-                transition={{ duration: 0.15 }}
-                className="space-y-1"
-              >
-                <p className="text-xs text-rose-400 uppercase tracking-widest font-mono font-bold flex items-center justify-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
-                  EXPLORE SOC SECURITY
-                </p>
-                <p className="text-[10px] text-slate-400 font-mono leading-relaxed">
-                  Simulate live intrusion alerts, configure firewall routing policies, and audit dynamic risk indices in real-time.
-                </p>
-              </motion.div>
-            )}
-            {hoveredSatellite === "network" && (
-              <motion.div
-                key="network-text"
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -5 }}
-                transition={{ duration: 0.15 }}
-                className="space-y-1"
-              >
-                <p className="text-xs text-blue-400 uppercase tracking-widest font-mono font-bold flex items-center justify-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-                  EXPLORE CISCO NETWORK LAB
-                </p>
-                <p className="text-[10px] text-slate-400 font-mono leading-relaxed">
-                  Inspect OSPF configurations, simulate packet propagation speeds, and view full CCNA pathway structures.
-                </p>
-              </motion.div>
-            )}
-            {!hoveredSatellite && (
-              <motion.div
-                key="default-text"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="space-y-1"
-              >
-                <p className="text-xs text-sky-400 uppercase tracking-widest font-mono font-bold">
-                  SYSTEM_INTEGRATION_CORE
-                </p>
-                <p className="text-[10px] text-slate-400 font-mono leading-relaxed">
-                  Hi, I'm Ravi Ranjan Singh. I build secure full-stack apps, Cisco network topologies, and AI-driven telemetry decks. Select any satellite above to boot a module.
-                </p>
-              </motion.div>
-            )}
+            <motion.div
+              key={hoveredSatellite ?? "default"}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.16 }}
+              className="space-y-1"
+            >
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-sky-200">
+                {hoveredSatellite === "skills" && "Skills Matrix & Blueprint Catalog"}
+                {hoveredSatellite === "projects" && "Flagship Projects & Innovation Index"}
+                {hoveredSatellite === "security" && "Network Topology, CLI & Security Lab"}
+                {!hoveredSatellite && "Interactive Portfolio Hub"}
+              </p>
+              <p className="text-xs leading-relaxed text-slate-400">
+                {hoveredSatellite === "skills" &&
+                  "Explore core engineering proficiencies, radar breakdown, and project blueprint ideas."}
+                {hoveredSatellite === "projects" &&
+                  "Browse 20 cataloged projects across Applied AI, Full-Stack, Networking, and Data Science."}
+                {hoveredSatellite === "security" &&
+                  "Inspect the Cisco OSPF topology tracer, IOS CLI simulator, OWASP matrix, and security blueprints."}
+                {!hoveredSatellite &&
+                  "Select or hover a satellite node to jump directly to a module—animation pauses on focus or reduced motion."}
+              </p>
+            </motion.div>
           </AnimatePresence>
         </div>
-      </motion.div>
+      </div>
 
-      {/* Right Column: Premium Metric Indicators */}
-      <motion.div 
-        variants={{
-          hidden: { opacity: 0, y: 30 },
-          visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } }
-        }}
-        className="lg:col-span-3 xl:col-span-3 flex flex-col gap-4"
-      >
-        <div
+      {/* Right column: Derived, verified portfolio counts */}
+      <div className="flex flex-col gap-3.5 lg:col-span-3">
+        <TiltCard
           onClick={() => setActiveTab("projects")}
-          className="p-5 rounded-2xl premium-card hover:border-blue-500/30 cursor-pointer group"
-        >
-          <div className="flex justify-between items-start mb-2">
-            <span className="text-[10px] font-mono text-blue-400 uppercase tracking-wider">
-              COMPREHENSIVE_PROJECTS
-            </span>
-            <Code className="w-4 h-4 text-blue-400 group-hover:translate-x-1 transition-transform" />
-          </div>
-          <div className="flex items-end justify-between">
-            <h3 className="text-4xl font-extrabold font-mono text-white">{PORTFOLIO_METRICS.projects}+</h3>
-            <span className="text-[10px] text-slate-500 uppercase tracking-widest">DEPLOYED</span>
-          </div>
-        </div>
-
-        <div
-          onClick={() => {
-            setActiveTab("skills");
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setActiveTab("projects");
+            }
           }}
-          className="p-5 rounded-2xl premium-card hover:border-purple-500/30 cursor-pointer group"
+          className="cursor-pointer rounded-2xl border border-white/10 bg-[#081020]/80 p-5 transition hover:border-sky-200/35"
         >
-          <div className="flex justify-between items-start mb-2">
-            <span className="text-[10px] font-mono text-purple-400 uppercase tracking-wider">
-              TECH_STACK_DENSITY
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+              Cataloged Projects
             </span>
-            <Database className="w-4 h-4 text-purple-400 group-hover:translate-x-1 transition-transform" />
+            <Code className="h-4 w-4 text-sky-200" />
           </div>
           <div className="flex items-end justify-between">
-            <h3 className="text-4xl font-extrabold font-mono text-white">{PORTFOLIO_METRICS.technologies}+</h3>
-            <span className="text-[10px] text-slate-500 uppercase tracking-widest">LANGUAGES</span>
+            <span className="font-display text-4xl font-bold text-white tabular-nums">{PORTFOLIO_METRICS.projects}</span>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">Repositories</span>
           </div>
-        </div>
+        </TiltCard>
 
-        <div
-          onClick={() => {
-            setActiveTab("netsec");
-            setNetsecSubTab("networking");
+        <TiltCard
+          onClick={() => setActiveTab("skills")}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setActiveTab("skills");
+            }
           }}
-          className="p-5 rounded-2xl premium-card hover:border-sky-400/30 cursor-pointer group"
+          className="cursor-pointer rounded-2xl border border-white/10 bg-[#081020]/80 p-5 transition hover:border-sky-200/35"
         >
-          <div className="flex justify-between items-start mb-2">
-            <span className="text-[10px] font-mono text-sky-400 uppercase tracking-wider">
-              ACCREDITED_CERTIFICATIONS
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+              Tools &amp; Frameworks
             </span>
-            <Award className="w-4 h-4 text-sky-400 group-hover:translate-x-1 transition-transform" />
+            <Database className="h-4 w-4 text-sky-200" />
           </div>
           <div className="flex items-end justify-between">
-            <h3 className="text-4xl font-extrabold font-mono text-white">{PORTFOLIO_METRICS.ciscoCertifications}+</h3>
-            <span className="text-[10px] text-slate-500 uppercase tracking-widest">Cisco & Cloud</span>
+            <span className="font-display text-4xl font-bold text-white tabular-nums">{PORTFOLIO_METRICS.technologies}</span>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">Unique Tags</span>
+          </div>
+        </TiltCard>
+
+        <TiltCard
+          onClick={() => setActiveTab("certificates")}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setActiveTab("certificates");
+            }
+          }}
+          className="cursor-pointer rounded-2xl border border-white/10 bg-[#081020]/80 p-5 transition hover:border-sky-200/35"
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+              Verified Credentials
+            </span>
+            <Award className="h-4 w-4 text-sky-200" />
+          </div>
+          <div className="flex items-end justify-between">
+            <span className="font-display text-4xl font-bold text-white tabular-nums">
+              {PORTFOLIO_METRICS.verifiedCredentials}
+            </span>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">AWS &amp; Cisco</span>
+          </div>
+        </TiltCard>
+
+        <div className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-[#070e1c]/70 p-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-sky-200">
+            <Briefcase className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-slate-400">Applied Roles</p>
+            <p className="truncate text-xs font-semibold text-white">
+              {PORTFOLIO_METRICS.experienceRoles} Internships &amp; Leadership Roles
+            </p>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-slate-900/30 border border-white/5 flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
-            <Activity className="w-5 h-5 text-emerald-400" />
+        <div className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-[#070e1c]/70 p-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-emerald-300">
+            <Activity className="h-4.5 w-4.5" />
           </div>
-          <div>
-            <p className="text-[10px] text-slate-500 uppercase tracking-widest">Learning Commitment</p>
-            <p className="text-sm font-mono text-slate-200 font-bold">{PORTFOLIO_METRICS.learningHours}+ Engineering Hours</p>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-slate-900/30 border border-white/5 flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-pink-500/10 flex items-center justify-center border border-pink-500/20">
-            <Github className="w-5 h-5 text-pink-400" />
-          </div>
-          <div>
-            <p className="text-[10px] text-slate-500 uppercase tracking-widest">GitHub Repository Index</p>
-            <p className="text-sm font-mono text-slate-200 font-bold">{PORTFOLIO_METRICS.githubRepos}+ Active Repos</p>
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-slate-400">Academic Track</p>
+            <p className="truncate text-xs font-semibold text-white">B.Tech CSE · 2023–2027</p>
           </div>
         </div>
-
-
-      </motion.div>
+      </div>
     </motion.div>
   );
 }
