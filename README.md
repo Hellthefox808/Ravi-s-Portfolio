@@ -12,11 +12,6 @@ Built as a unified merge of two local RaviOS iterations, retaining every working
 
 - **Overview & Orbital Constellation:** Profile card with subtle 3D tilt, natural engineering bio, primary CTAs (`Ask Ravi AI`, `View Projects`, `Resume PDF`), responsive orbital navigation hub, and metrics derived directly from portfolio data.
 - **Project Universe (20 Core Projects + Blueprint Index):** Toggle between grid and carousel layouts, switch between **Midnight Glass** and **Editorial Light** card themes, filter by domain, inspect architecture flows, and compile Markdown technical specifications.
-- **Networking & Security Lab:** Three integrated modules:
-  1. **Topology & SOC:** Interactive OSPF/VLAN SVG packet tracer, simulated SIEM event feed (pause/resume + severity filter), and OWASP Top 10 baseline matrix.
-  2. **Cisco IOS CLI Lab:** Simulated terminal (`help`, `ping`, `show ip route`, `show vlan brief`, `show access-lists`, `clear`) and copyable device config templates.
-  3. **Security Blueprints:** Searchable reference architectures, toggleable module checklists, and simulated audit walkthrough.
-- **Data Science Simulator:** Responsive interactive ROC curve evaluating `FPR = (1 - t)²` and `TPR = 1 - t²` (exact AUC `5/6 ≈ 0.833`, peak Youden's J = `0.500` at `τ = 0.50`), live confusion matrix (`N = 1,000` synthetic cohort), Precision/Recall/Specificity/F1 metrics, and example feature weights.
 - **Skills Matrix & Blueprint Catalog:** Switch between the truthful core Skills Matrix (Grid & SVG Radar linked to `Hellthefox808` repositories) and the 4-tab Blueprint Catalog (Idea Catalog, Tech Stacks, Selection Matrix, Grading Criteria + Spec Compiler).
 - **Experience, Timeline & ATS Resume:** Unified academic/career timeline (2011–2027), internship cards with copyable code snippets, and a print-ready 1-page ATS resume via `window.print()`.
 - **Verified Certifications:** 9 AWS, Cisco, and Python Institute credentials with recorded credential IDs, copy support, and LinkedIn links.
@@ -69,26 +64,21 @@ Portfolio/
 │   │   ├── ContactSection.tsx    # Validated contact form with mailto fallback
 │   │   ├── CustomCursor.tsx
 │   │   ├── DashboardTab.tsx      # Hero, profile card, orbital hub, derived metrics
-│   │   ├── DataScienceTab.tsx    # Responsive ROC / Youden / confusion matrix simulator
 │   │   ├── ErrorBoundary.tsx     # Section-scoped error recovery UI
 │   │   ├── FooterSection.tsx     # Normal-flow footer + LocationMapModal trigger
 │   │   ├── HeaderNav.tsx         # Fixed glass header + accessible mobile menu drawer
 │   │   ├── LocationMapModal.tsx  # Interactive Ranchi map modal with focus trap
 │   │   ├── Magnetic.tsx
 │   │   ├── MarkdownContent.tsx   # Shared XSS-safe Markdown renderer
-│   │   ├── NetSecHub.tsx         # Unified Topology/SOC + IOS CLI + Blueprints tabs
-│   │   ├── NetworkPanel.tsx      # Cisco IOS CLI simulator & config viewer
 │   │   ├── ParticleBackground.tsx
 │   │   ├── ProjectCard.tsx
 │   │   ├── ProjectsTab.tsx
-│   │   ├── SecurityBlueprintsPanel.tsx
-│   │   ├── SecurityTab.tsx
 │   │   ├── SkillHubPanel.tsx     # Skills Matrix (Grid/Radar) + Blueprint Catalog
 │   │   ├── TiltCard.tsx
 │   │   └── TimelineTab.tsx       # Timeline, experience & print-only 1-page ATS resume
 │   ├── App.tsx                   # Scroll-spy layout, AbortController SSE chat handler
 │   ├── blueprintsData.ts
-│   ├── constants.ts              # Shared helpers, OWASP matrix & ROC math
+│   ├── constants.ts              # Shared helpers & category tokens
 │   ├── data.ts                   # Single source of truth for projects, certs, experience
 │   ├── index.css                 # Navy/black/white theme, reduced-motion & print rules
 │   ├── main.tsx

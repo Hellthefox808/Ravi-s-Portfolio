@@ -1,11 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  computeRocMetrics,
-  computeTrapezoidalAuc,
-  getCategoryColors,
-  getRocPoint,
-} from "../src/constants.ts";
+import { getCategoryColors } from "../src/constants.ts";
 import {
   CERTIFICATIONS_DATA,
   EXPERIENCE_DATA,
@@ -18,29 +13,7 @@ import {
   getMockResponse,
   getMockSpec,
   validateContactPayload,
-} from "../server/core.ts";
-
-test("getRocPoint and computeRocMetrics match exact analytic curve", () => {
-  const low = getRocPoint(0);
-  assert.equal(low.fpr, 1);
-  assert.equal(low.tpr, 1);
-
-  const high = getRocPoint(1);
-  assert.equal(high.fpr, 0);
-  assert.equal(high.tpr, 0);
-
-  // Peak Youden's J = 2t(1 - t) occurs at t = 0.50 with J = 0.500
-  const mid = computeRocMetrics(0.5);
-  assert.equal(mid.fpr, 0.25);
-  assert.equal(mid.tpr, 0.75);
-  assert.equal(mid.youdenIndex, 0.5);
-  assert.equal(mid.truePositives + mid.falseNegatives, 200);
-  assert.equal(mid.falsePositives + mid.trueNegatives, 800);
-
-  // Exact integral of (1 - t^2) d(fpr) over [0, 1] is 5/6 ≈ 0.833
-  const auc = computeTrapezoidalAuc(200);
-  assert.ok(Math.abs(auc - 0.833) < 0.005, `Expected AUC ~0.833, received ${auc}`);
-});
+} from "../server/core.js";
 
 test("getCategoryColors returns restrained navy/white styling tokens", () => {
   assert.ok(getCategoryColors("AI").border.includes("sky-300"));

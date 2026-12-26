@@ -4,6 +4,7 @@ import {
   Activity,
   Award,
   Briefcase,
+  Calendar,
   ChevronRight,
   Code,
   Cpu,
@@ -11,7 +12,6 @@ import {
   FileDown,
   Globe,
   MessageSquare,
-  Shield,
 } from "lucide-react";
 import { PORTFOLIO_METRICS } from "../data";
 import { SOCIAL_LINKS } from "../constants";
@@ -24,7 +24,7 @@ interface DashboardTabProps {
 }
 
 export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTabProps) {
-  const [hoveredSatellite, setHoveredSatellite] = useState<"skills" | "projects" | "security" | null>(null);
+  const [hoveredSatellite, setHoveredSatellite] = useState<"skills" | "projects" | "timeline" | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const prefersReducedMotion = useReducedMotion();
 
@@ -156,8 +156,8 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
               />
               <path
                 d="M 160,160 L 266,234"
-                stroke={hoveredSatellite === "security" ? "rgba(186,230,253,0.95)" : "rgba(147,197,253,0.28)"}
-                strokeWidth={hoveredSatellite === "security" ? "2" : "1.2"}
+                stroke={hoveredSatellite === "timeline" ? "rgba(186,230,253,0.95)" : "rgba(147,197,253,0.28)"}
+                strokeWidth={hoveredSatellite === "timeline" ? "2" : "1.2"}
                 strokeDasharray="4 4"
                 fill="none"
               />
@@ -173,7 +173,7 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
               <div className="flex flex-col items-center gap-1.5 text-center">
                 <Cpu className={`h-8 w-8 transition-colors ${hoveredSatellite ? "text-sky-200" : "text-slate-300"}`} />
                 <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-300">
-                  {hoveredSatellite ? `${hoveredSatellite}` : "ravios core"}
+                  {hoveredSatellite === "timeline" ? "experience" : hoveredSatellite ?? "ravios core"}
                 </span>
               </div>
             </div>
@@ -226,7 +226,7 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
               </button>
             </div>
 
-            {/* Satellite 3: Network & Security */}
+            {/* Satellite 3: Experience */}
             <div
               className={`absolute z-20 ${orbitPaused ? "" : "animate-orbit-ccw-translated"}`}
               style={{
@@ -237,16 +237,16 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
               }}
             >
               <button
-                id="netsec-node-btn"
+                id="experience-node-btn"
                 type="button"
-                onClick={() => setActiveTab("security")}
-                onMouseEnter={() => setHoveredSatellite("security")}
+                onClick={() => setActiveTab("timeline")}
+                onMouseEnter={() => setHoveredSatellite("timeline")}
                 onMouseLeave={() => setHoveredSatellite(null)}
-                onFocus={() => setHoveredSatellite("security")}
+                onFocus={() => setHoveredSatellite("timeline")}
                 onBlur={() => setHoveredSatellite(null)}
                 className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-[#070f1e]/95 px-3.5 py-2 font-mono text-[10px] font-semibold text-white shadow-xl backdrop-blur-md transition hover:border-sky-200 hover:bg-white hover:text-[#04070d]"
               >
-                <Shield className="h-3.5 w-3.5" /> Net &amp; Sec <ChevronRight className="h-3 w-3 opacity-60" />
+                <Calendar className="h-3.5 w-3.5" /> Experience <ChevronRight className="h-3 w-3 opacity-60" />
               </button>
             </div>
           </div>
@@ -266,7 +266,7 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-sky-200">
                 {hoveredSatellite === "skills" && "Skills Matrix & Blueprint Catalog"}
                 {hoveredSatellite === "projects" && "Flagship Projects & Innovation Index"}
-                {hoveredSatellite === "security" && "Network Topology, CLI & Security Lab"}
+                {hoveredSatellite === "timeline" && "Experience, Timeline & Resume"}
                 {!hoveredSatellite && "Interactive Portfolio Hub"}
               </p>
               <p className="text-xs leading-relaxed text-slate-400">
@@ -274,8 +274,8 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
                   "Explore core engineering proficiencies, radar breakdown, and project blueprint ideas."}
                 {hoveredSatellite === "projects" &&
                   "Browse 20 cataloged projects across Applied AI, Full-Stack, Networking, and Data Science."}
-                {hoveredSatellite === "security" &&
-                  "Inspect the Cisco OSPF topology tracer, IOS CLI simulator, OWASP matrix, and security blueprints."}
+                {hoveredSatellite === "timeline" &&
+                  "Review internships at PravRaha, BSNL, and Cognifyz, academic milestones, and the print-ready resume."}
                 {!hoveredSatellite &&
                   "Select or hover a satellite node to jump directly to a module—animation pauses on focus or reduced motion."}
               </p>

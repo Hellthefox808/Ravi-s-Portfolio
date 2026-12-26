@@ -8,9 +8,7 @@ import {
   Code,
   Mail,
   Menu,
-  Shield,
   ShieldCheck,
-  TrendingUp,
   X,
 } from "lucide-react";
 import type { ActiveTab } from "../types";
@@ -26,8 +24,6 @@ interface HeaderNavProps {
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: "terminal", label: "Overview", icon: Activity },
   { id: "projects", label: "Projects", icon: Code },
-  { id: "security", label: "Net & Sec", icon: Shield },
-  { id: "datascience", label: "Data Science", icon: TrendingUp },
   { id: "skills", label: "Skills", icon: Award },
   { id: "timeline", label: "Experience", icon: Calendar },
   { id: "certificates", label: "Credentials", icon: ShieldCheck },

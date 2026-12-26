@@ -11,8 +11,6 @@ interface StarTheme {
 const SECTION_THEMES: Record<string, StarTheme> = {
   terminal: { core: "#dce8ff", outer: "#1d4ed8", cosmos: "#04070d" },
   projects: { core: "#e2e8f0", outer: "#1e3a8a", cosmos: "#04070f" },
-  security: { core: "#bfdbfe", outer: "#0f2957", cosmos: "#03060c" },
-  datascience: { core: "#c7d2fe", outer: "#1e3a8a", cosmos: "#040710" },
   skills: { core: "#e0f2fe", outer: "#1d4ed8", cosmos: "#030712" },
   timeline: { core: "#f1f5f9", outer: "#1e293b", cosmos: "#04070d" },
   certificates: { core: "#dbeafe", outer: "#1e40af", cosmos: "#04060e" },

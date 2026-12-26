@@ -71,20 +71,9 @@ export interface Planet {
   certs: string[];
 }
 
-export interface Incident {
-  id: string;
-  time: string;
-  source: string;
-  type: string;
-  severity: "HIGH" | "MEDIUM" | "LOW";
-  status: string;
-}
-
 export type ActiveTab =
   | "terminal"
   | "projects"
-  | "security"
-  | "datascience"
   | "skills"
   | "timeline"
   | "certificates"

@@ -227,7 +227,7 @@ export function getMockResponse(msg: string): string {
       "Ravi completed Cisco credentials covering **SDSI** (Designing Cisco Security Infrastructure) and the **CCNA** track (**ENSA**, **SRWE**, and **ITN**).",
       "",
       "- Core topics: multi-area OSPF, 802.1Q VLAN segmentation, ACL hardening, stateful firewall inspection, and IPsec VPN design",
-      "- Explore the **Network & Security** section above for the interactive topology tracer and Cisco IOS CLI simulator.",
+      "- Explore the **Credentials** and **Projects** sections to inspect verified Cisco certifications and related repositories.",
     ].join("\n");
   }
   if (query.includes("security") || query.includes("aws") || query.includes("soc") || query.includes("owasp")) {
@@ -235,7 +235,7 @@ export function getMockResponse(msg: string): string {
       "Ravi's security background is backed by **AWS — Security, Compliance, and Governance for AI Solutions** and **Designing Cisco Security Infrastructure (SDSI)**.",
       "",
       "- Practical focus: OWASP Top 10 mitigations, CSP/security headers, rate limiting, least-privilege IAM, and client-side encryption patterns",
-      "- Open the **Network & Security** section to explore the simulated SOC feed, OWASP matrix, and security blueprints lab.",
+      "- Explore the **Credentials** and **Skills** sections for verified security certifications and related project repositories.",
     ].join("\n");
   }
   if (query.includes("data science") || query.includes("machine learning") || query.includes("biotrack") || query.includes("cognifyz") || query.includes("estate")) {

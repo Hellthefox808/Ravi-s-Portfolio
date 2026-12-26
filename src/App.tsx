@@ -13,15 +13,11 @@ import AiChatPanel from "./components/AiChatPanel";
 import CustomCursor from "./components/CustomCursor";
 import ErrorBoundary from "./components/ErrorBoundary";
 
-const NetSecHub = React.lazy(() => import("./components/NetSecHub"));
-const DataScienceTab = React.lazy(() => import("./components/DataScienceTab"));
 const SkillHubPanel = React.lazy(() => import("./components/SkillHubPanel"));
 
 const SECTION_IDS: ActiveTab[] = [
   "terminal",
   "projects",
-  "security",
-  "datascience",
   "skills",
   "timeline",
   "certificates",
@@ -347,22 +343,6 @@ export default function App() {
                 setProjectsViewMode={setProjectsViewMode}
                 onAskAi={handleAskAi}
               />
-            </ErrorBoundary>
-          </section>
-
-          <section id="security-section" className="scroll-mt-24 print:hidden">
-            <ErrorBoundary sectionName="Networking & Security">
-              <Suspense fallback={<SectionLoader label="Loading Networking & Security Lab..." />}>
-                <NetSecHub />
-              </Suspense>
-            </ErrorBoundary>
-          </section>
-
-          <section id="datascience-section" className="scroll-mt-24 print:hidden">
-            <ErrorBoundary sectionName="Data Science">
-              <Suspense fallback={<SectionLoader label="Loading Data Science Simulator..." />}>
-                <DataScienceTab onAskAi={handleAskAi} />
-              </Suspense>
             </ErrorBoundary>
           </section>
 
