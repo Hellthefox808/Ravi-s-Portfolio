@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import type { Project } from "../types";
+import { useDialogLock } from "../utils/useDialogLock";
 import MarkdownContent from "./MarkdownContent";
 
 interface AiSpecModalProps {
@@ -32,7 +33,8 @@ export default function AiSpecModal({ isOpen, onClose, project, onAskAi }: AiSpe
 
   const abortRef = useRef<AbortController | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const lastProjectIdRef = useRef<string | null>(null);
+  const lastProjectKeyRef = useRef<string | null>(null);
+  const modalRef = useDialogLock<HTMLDivElement>(isOpen && Boolean(project), onClose);
 
   const handleCompile = useCallback(
     async (targetDifficulty: DifficultyTier) => {
@@ -89,32 +91,23 @@ export default function AiSpecModal({ isOpen, onClose, project, onAskAi }: AiSpe
     [project]
   );
 
-  // Reset and compile fresh when opening a different project
+  // Reset and compile fresh when opening a different project or reopening after closing
   useEffect(() => {
     if (!isOpen || !project) {
       abortRef.current?.abort();
+      lastProjectKeyRef.current = null;
       return;
     }
 
-    if (lastProjectIdRef.current !== project.id) {
-      lastProjectIdRef.current = project.id;
+    const key = `${project.id}:${difficulty}`;
+    if (lastProjectKeyRef.current !== key) {
+      lastProjectKeyRef.current = key;
       setSpecContent("");
       setErrorMsg(null);
       setIsFallback(false);
       void handleCompile(difficulty);
     }
   }, [isOpen, project, difficulty, handleCompile]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isOpen, onClose]);
 
   useEffect(() => {
     return () => {
@@ -152,25 +145,28 @@ export default function AiSpecModal({ isOpen, onClose, project, onAskAi }: AiSpe
     <AnimatePresence>
       {isOpen && project && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden p-4 md:p-6"
+          className="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden p-3 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby="ai-spec-modal-title"
+          data-cursor="native"
         >
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/82 backdrop-blur-md"
+            className="absolute inset-0 bg-black/84 backdrop-blur-md"
           />
 
           <motion.div
+            ref={modalRef}
+            tabIndex={-1}
             initial={{ scale: 0.96, opacity: 0, y: 12 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.96, opacity: 0, y: 12 }}
             transition={{ type: "spring", stiffness: 320, damping: 28 }}
-            className="relative z-10 flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#060b16] shadow-2xl"
+            className="card-specular relative z-10 flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#060b16]/98 shadow-2xl focus:outline-none"
           >
             <div className="flex flex-col justify-between gap-4 border-b border-white/10 bg-[#050914] p-5 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
@@ -194,11 +190,8 @@ export default function AiSpecModal({ isOpen, onClose, project, onAskAi }: AiSpe
                       key={lvl}
                       type="button"
                       disabled={isCompiling}
-                      onClick={() => {
-                        setDifficulty(lvl);
-                        void handleCompile(lvl);
-                      }}
-                      className={`cursor-pointer rounded-lg px-2.5 py-1 transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                      onClick={() => setDifficulty(lvl)}
+                      className={`min-h-[30px] cursor-pointer rounded-lg px-2.5 py-1 transition disabled:cursor-not-allowed disabled:opacity-50 ${
                         difficulty === lvl ? "bg-white font-semibold text-[#04070d]" : "text-slate-300 hover:text-white"
                       }`}
                     >
@@ -206,11 +199,14 @@ export default function AiSpecModal({ isOpen, onClose, project, onAskAi }: AiSpe
                     </button>
                   ))}
                 </div>
+                <kbd className="hidden rounded-md border border-white/15 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] text-slate-400 sm:inline">
+                  ESC
+                </kbd>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close specification modal"
-                  className="cursor-pointer rounded-xl border border-white/15 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>

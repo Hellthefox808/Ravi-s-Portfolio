@@ -2,12 +2,15 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   AlertTriangle,
+  ArrowRight,
   Check,
   ChevronLeft,
   ChevronRight,
   Copy,
   Cpu,
+  ExternalLink,
   Github,
+  Layers,
   LayoutGrid,
   MessageSquare,
   Moon,
@@ -20,6 +23,7 @@ import {
 import { PROJECTS_DATA } from "../data";
 import { BLUEPRINT_PROJECTS } from "../blueprintsData";
 import type { Project } from "../types";
+import { useDialogLock } from "../utils/useDialogLock";
 import ProjectCard from "./ProjectCard";
 import AiSpecModal from "./AiSpecModal";
 
@@ -103,6 +107,7 @@ export default function ProjectsTab({
   onAskAi,
 }: ProjectsTabProps) {
   const [copied, setCopied] = useState(false);
+  const [modalImgFailed, setModalImgFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [layoutMode, setLayoutMode] = useState<"carousel" | "grid">("grid");
   const [cardThemeMode, setCardThemeMode] = useState<"dark" | "light">("dark");
@@ -139,14 +144,33 @@ export default function ProjectsTab({
     carouselRef.current?.scrollTo({ left: 0, behavior: "smooth" });
   }, [selectedProjCategory, projectsViewMode, normalizedQuery]);
 
+  const selectedIndex = selectedProject
+    ? filteredProjects.findIndex((p) => p.id === selectedProject.id)
+    : -1;
+  const canStepPrev = selectedIndex > 0;
+  const canStepNext = selectedIndex >= 0 && selectedIndex < filteredProjects.length - 1;
+
+  const handleStepProject = useCallback(
+    (delta: -1 | 1) => {
+      if (selectedIndex < 0) return;
+      const target = filteredProjects[selectedIndex + delta];
+      if (target) setSelectedProject(target);
+    },
+    [filteredProjects, selectedIndex, setSelectedProject]
+  );
+
+  const projectModalRef = useDialogLock<HTMLDivElement>(
+    Boolean(selectedProject),
+    () => setSelectedProject(null),
+    {
+      onArrowLeft: canStepPrev ? () => handleStepProject(-1) : undefined,
+      onArrowRight: canStepNext ? () => handleStepProject(1) : undefined,
+    }
+  );
+
   useEffect(() => {
-    if (!selectedProject) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedProject(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedProject, setSelectedProject]);
+    setModalImgFailed(false);
+  }, [selectedProject?.id]);
 
   useEffect(() => {
     return () => {
@@ -376,7 +400,7 @@ export default function ProjectsTab({
         </div>
       )}
 
-      {/* Detail dossier modal */}
+      {/* Case-study detail dossier modal */}
       <AnimatePresence>
         {selectedProject && (
           <motion.div
@@ -386,90 +410,161 @@ export default function ProjectsTab({
             role="dialog"
             aria-modal="true"
             aria-labelledby="project-modal-title"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6"
+            data-cursor="native"
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
           >
             <div onClick={() => setSelectedProject(null)} className="absolute inset-0 bg-black/82 backdrop-blur-md" />
             <motion.div
+              ref={projectModalRef}
+              tabIndex={-1}
               initial={{ scale: 0.96, opacity: 0, y: 12 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.96, opacity: 0, y: 12 }}
               transition={{ type: "spring", stiffness: 320, damping: 28 }}
-              className="relative z-10 flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#060b16] shadow-2xl"
+              className="card-specular relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#060b16]/98 shadow-2xl focus:outline-none"
             >
-              <div className="flex items-start justify-between gap-4 border-b border-white/10 bg-[#050914] p-6">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-sky-200">
-                      {selectedProject.category}
-                    </span>
-                    <span className="font-mono text-[10px] text-slate-400">
-                      {selectedProject.id.toUpperCase()}
-                    </span>
+              {/* Compact preview banner with overlay meta & close button */}
+              <div className="relative shrink-0 overflow-hidden border-b border-white/10 bg-[#040812]">
+                {!modalImgFailed && (
+                  <img
+                    src={getProjectImageUrl(selectedProject)}
+                    alt={`${selectedProject.title} banner`}
+                    referrerPolicy="no-referrer"
+                    onError={() => setModalImgFailed(true)}
+                    className="h-32 w-full object-cover opacity-35 sm:h-36"
+                  />
+                )}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none ${
+                    modalImgFailed ? "hidden" : "absolute inset-0 bg-gradient-to-t from-[#060b16] via-[#060b16]/75 to-[#040812]/60"
+                  }`}
+                />
+                <div
+                  className={`${
+                    modalImgFailed ? "relative p-5 sm:p-6" : "absolute inset-0 flex flex-col justify-between p-5 sm:px-6 sm:py-5"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md border border-sky-200/30 bg-[#070f1e]/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-200 backdrop-blur-md">
+                        {selectedProject.category}
+                      </span>
+                      <span className="rounded-md border border-white/12 bg-[#070f1e]/75 px-2 py-0.5 font-mono text-[10px] text-slate-300 backdrop-blur-md">
+                        {selectedProject.id.toUpperCase()}
+                      </span>
+                      {selectedIndex >= 0 && (
+                        <span className="hidden rounded-md border border-white/10 bg-[#070f1e]/60 px-2 py-0.5 font-mono text-[10px] text-slate-400 tabular-nums sm:inline">
+                          {selectedIndex + 1} / {filteredProjects.length}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <kbd className="hidden rounded-md border border-white/15 bg-[#070f1e]/75 px-1.5 py-0.5 font-mono text-[9px] text-slate-400 sm:inline">
+                        ESC
+                      </kbd>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProject(null)}
+                        aria-label="Close project details"
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-[#070f1e]/85 text-slate-200 backdrop-blur-md transition hover:border-white/30 hover:bg-white/15 hover:text-white"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                  <h3 id="project-modal-title" className="font-display text-xl font-bold text-white sm:text-2xl">
+                  <h3
+                    id="project-modal-title"
+                    className={`font-display text-xl font-bold tracking-[-0.025em] text-white sm:text-2xl ${
+                      modalImgFailed ? "mt-3" : ""
+                    }`}
+                  >
                     {selectedProject.title}
                   </h3>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedProject(null)}
-                  aria-label="Close project details"
-                  className="cursor-pointer rounded-xl border border-white/15 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
               </div>
 
-              <div className="flex-1 space-y-6 overflow-y-auto p-6 text-sm">
-                <p className="leading-relaxed text-slate-300">{selectedProject.description}</p>
+              <div className="flex-1 space-y-6 overflow-y-auto p-5 text-sm sm:p-6">
+                <p className="max-w-[62ch] text-[14px] leading-[1.65] text-slate-200/90">
+                  {selectedProject.description}
+                </p>
 
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                {/* Visual Architecture Node Pipeline */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-slate-300">
                       <Terminal className="h-3.5 w-3.5 text-sky-200" /> System Architecture Flow
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleCopyBlueprint(selectedProject.architecture)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[10px] text-slate-200 transition hover:bg-white/10"
+                      className="inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 font-mono text-[10px] font-medium text-slate-200 transition hover:border-white/30 hover:bg-white/10"
                     >
                       {copied ? <Check className="h-3 w-3 text-emerald-300" /> : <Copy className="h-3 w-3" />}
-                      {copied ? "Copied" : "Copy"}
+                      {copied ? "Copied" : "Copy flow"}
                     </button>
                   </div>
-                  <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#03060c] p-4 font-mono text-xs leading-relaxed text-sky-200">
-                    {selectedProject.architecture}
+                  <div className="rounded-2xl border border-white/10 bg-[#03060c]/95 p-4">
+                    <div className="flex flex-wrap items-center gap-y-2.5 gap-x-1.5">
+                      {selectedProject.architecture
+                        .split(/\s*->\s*|\s*→\s*/)
+                        .filter(Boolean)
+                        .map((step, idx, arr) => (
+                          <React.Fragment key={`${step}-${idx}`}>
+                            <span className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200/20 bg-[#0a1428] px-3 py-1.5 font-mono text-[11px] font-medium text-sky-100 shadow-sm">
+                              <span className="text-[9px] text-sky-300/60 tabular-nums">
+                                {String(idx + 1).padStart(2, "0")}
+                              </span>
+                              {step}
+                            </span>
+                            {idx < arr.length - 1 && (
+                              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-sky-300/55" />
+                            )}
+                          </React.Fragment>
+                        ))}
+                    </div>
                   </div>
                 </div>
 
-                <div>
-                  <span className="mb-2 block font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Key Modules
+                {/* Numbered Key Modules */}
+                <div className="space-y-2.5">
+                  <span className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-slate-300">
+                    <Layers className="h-3.5 w-3.5 text-sky-200" /> Key Modules
                   </span>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {selectedProject.modules.map((mod) => (
-                      <div key={mod} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 font-mono text-xs text-slate-200">
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-200" />
-                        <span>{mod}</span>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {selectedProject.modules.map((mod, idx) => (
+                      <div
+                        key={mod}
+                        className="flex items-center gap-3 rounded-xl border border-white/[0.09] bg-white/[0.025] px-3.5 py-3 transition hover:border-sky-200/25"
+                      >
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-sky-200/20 bg-sky-200/10 font-mono text-[9.5px] font-bold text-sky-200 tabular-nums">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <span className="font-mono text-[11.5px] leading-snug text-slate-100">{mod}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                  <span className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-sky-200">
+                {/* Left-accent Engineering Challenge Callout */}
+                <div className="rounded-2xl border border-white/10 border-l-2 border-l-sky-300/70 bg-white/[0.025] p-4">
+                  <span className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-sky-200">
                     <AlertTriangle className="h-3.5 w-3.5" /> Engineering Challenge
                   </span>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-300">{selectedProject.challenges}</p>
+                  <p className="mt-2 text-xs leading-[1.65] text-slate-200/90">{selectedProject.challenges}</p>
                 </div>
 
-                <div>
-                  <span className="mb-2 block font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                {/* Tech Stack */}
+                <div className="space-y-2">
+                  <span className="block font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-slate-300">
                     Tech Stack
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedProject.techStack.map((tech) => (
-                      <span key={tech} className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-xs text-slate-200">
+                      <span
+                        key={tech}
+                        className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] font-medium text-slate-200"
+                      >
                         {tech}
                       </span>
                     ))}
@@ -477,35 +572,73 @@ export default function ProjectsTab({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 bg-[#050914] p-4">
-                {selectedProject.githubUrl && (
-                  <a
-                    href={selectedProject.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 font-mono text-xs text-white transition hover:bg-white/10"
+              {/* Footer: Prev/Next deck navigation + primary actions */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 bg-[#050914] px-4 py-3.5 sm:px-5">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={!canStepPrev}
+                    onClick={() => handleStepProject(-1)}
+                    aria-label="Previous project"
+                    className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-xl border border-white/12 bg-white/[0.04] px-2.5 font-mono text-[11px] text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
                   >
-                    <Github className="h-3.5 w-3.5" /> GitHub
-                  </a>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setSpecProject(selectedProject)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sky-200/30 bg-sky-200/10 px-3.5 py-2 font-mono text-xs font-semibold text-sky-100 transition hover:bg-sky-200/20"
-                >
-                  <Cpu className="h-3.5 w-3.5" /> Compile Spec
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const title = selectedProject.title;
-                    setSelectedProject(null);
-                    onAskAi(`Explain the architecture and key trade-offs of ${title}`);
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#04070d] transition hover:bg-slate-200"
-                >
-                  <MessageSquare className="h-3.5 w-3.5" /> Ask Ravi AI
-                </button>
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Prev</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canStepNext}
+                    onClick={() => handleStepProject(1)}
+                    aria-label="Next project"
+                    className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-xl border border-white/12 bg-white/[0.04] px-2.5 font-mono text-[11px] text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    <span className="hidden sm:inline">Next</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {selectedProject.demoUrl &&
+                    selectedProject.demoUrl !== selectedProject.githubUrl &&
+                    /^https?:\/\//i.test(selectedProject.demoUrl) && (
+                      <a
+                        href={selectedProject.demoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 font-mono text-[11px] text-white transition hover:bg-white/10"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" /> Live
+                      </a>
+                    )}
+                  {selectedProject.githubUrl && (
+                    <a
+                      href={selectedProject.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 font-mono text-[11px] text-white transition hover:bg-white/10"
+                    >
+                      <Github className="h-3.5 w-3.5" /> GitHub
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSpecProject(selectedProject)}
+                    className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-sky-200/30 bg-sky-200/12 px-3 font-mono text-[11px] font-semibold text-sky-100 transition hover:bg-sky-200/22"
+                  >
+                    <Cpu className="h-3.5 w-3.5" /> Compile Spec
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const title = selectedProject.title;
+                      setSelectedProject(null);
+                      onAskAi(`Explain the architecture and key trade-offs of ${title}`);
+                    }}
+                    className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl bg-white px-4 text-xs font-semibold text-[#04070d] transition hover:bg-slate-200"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" /> Ask Ravi AI
+                  </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>

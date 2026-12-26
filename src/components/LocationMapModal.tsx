@@ -17,6 +17,7 @@ import {
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
+import { useDialogLock } from "../utils/useDialogLock";
 
 export type ViewMode = "map" | "satellite" | "terrain";
 export type PresetRegion = "ranchi" | "jharkhand" | "india" | "asia";
@@ -54,54 +55,6 @@ const getExternalMapDirectionsUrl = (query: string): string =>
 
 const getExternalMapSearchUrl = (query: string): string =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
-
-function useModalAccessibility({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const modalRef = useRef<HTMLDivElement | null>(null);
-  const previousActiveElement = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    previousActiveElement.current = document.activeElement as HTMLElement | null;
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key === "Tab" && modalRef.current) {
-        const focusables = modalRef.current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusables.length === 0) return;
-        const first = focusables[0]!;
-        const last = focusables[focusables.length - 1]!;
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    const focusTimer = setTimeout(() => modalRef.current?.focus(), 40);
-
-    return () => {
-      clearTimeout(focusTimer);
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-      previousActiveElement.current?.focus();
-    };
-  }, [isOpen, onClose]);
-
-  return modalRef;
-}
 
 const MapView = memo(({ embedUrl, title }: { embedUrl: string; title: string }) => {
   const [isLoading, setIsLoading] = useState(true);
@@ -182,7 +135,7 @@ export default function LocationMapModal({
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const shouldReduceMotion = useReducedMotion();
-  const modalRef = useModalAccessibility({ isOpen, onClose });
+  const modalRef = useDialogLock<HTMLDivElement>(isOpen, onClose);
 
   useEffect(() => {
     const onFullscreenChange = () => {
@@ -243,13 +196,16 @@ export default function LocationMapModal({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-3 sm:p-6">
+        <div
+          data-cursor="native"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-3 sm:p-6"
+        >
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/80 backdrop-blur-md"
+            className="absolute inset-0 bg-black/82 backdrop-blur-md"
             aria-hidden="true"
           />
 
@@ -264,7 +220,7 @@ export default function LocationMapModal({
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="relative z-10 flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#060b16] shadow-2xl focus:outline-none md:h-[680px]"
+            className="card-specular relative z-10 flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#060b16]/98 shadow-2xl focus:outline-none md:h-[680px]"
           >
             <header className="flex shrink-0 items-center justify-between border-b border-white/10 bg-[#050914]/90 px-5 py-4">
               <div className="flex items-center gap-3">
@@ -285,14 +241,19 @@ export default function LocationMapModal({
                   </p>
                 </div>
               </div>
-              <button
-                onClick={onClose}
-                type="button"
-                aria-label="Close location map modal"
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                <kbd className="hidden rounded-md border border-white/15 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] text-slate-400 sm:inline">
+                  ESC
+                </kbd>
+                <button
+                  onClick={onClose}
+                  type="button"
+                  aria-label="Close location map modal"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </header>
 
             <div className="relative flex min-h-0 flex-1 flex-col">

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Award, Calendar, Check, CheckCircle2, ChevronRight, Copy, ExternalLink, ShieldCheck, X } from "lucide-react";
+import { Award, Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Copy, ExternalLink, ShieldCheck, X } from "lucide-react";
 import { CERTIFICATIONS_DATA } from "../data";
 import type { Certification } from "../types";
+import { useDialogLock } from "../utils/useDialogLock";
 import TiltCard from "./TiltCard";
 
 const COMPETENCIES: Record<string, string[]> = {
@@ -71,14 +72,27 @@ export default function CertificatesSection() {
       ? CERTIFICATIONS_DATA
       : CERTIFICATIONS_DATA.filter((c) => c.category.toUpperCase() === selectedCategory);
 
-  useEffect(() => {
-    if (!selectedCert) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedCert(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedCert]);
+  const selectedCertIdx = selectedCert ? filteredCerts.findIndex((c) => c.id === selectedCert.id) : -1;
+  const canPrevCert = selectedCertIdx > 0;
+  const canNextCert = selectedCertIdx >= 0 && selectedCertIdx < filteredCerts.length - 1;
+
+  const stepCert = (delta: -1 | 1) => {
+    if (selectedCertIdx < 0) return;
+    const next = filteredCerts[selectedCertIdx + delta];
+    if (next) {
+      setCopiedId(false);
+      setSelectedCert(next);
+    }
+  };
+
+  const certModalRef = useDialogLock<HTMLDivElement>(
+    Boolean(selectedCert),
+    () => setSelectedCert(null),
+    {
+      onArrowLeft: canPrevCert ? () => stepCert(-1) : undefined,
+      onArrowRight: canNextCert ? () => stepCert(1) : undefined,
+    }
+  );
 
   useEffect(() => {
     return () => {
@@ -184,10 +198,11 @@ export default function CertificatesSection() {
       <AnimatePresence>
         {selectedCert && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
             role="dialog"
             aria-modal="true"
             aria-labelledby="cert-modal-title"
+            data-cursor="native"
           >
             <motion.div
               initial={{ opacity: 0 }}
@@ -197,35 +212,49 @@ export default function CertificatesSection() {
               className="absolute inset-0 bg-black/82 backdrop-blur-md"
             />
             <motion.div
+              ref={certModalRef}
+              tabIndex={-1}
               initial={{ scale: 0.96, opacity: 0, y: 10 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.96, opacity: 0, y: 10 }}
               transition={{ type: "spring", stiffness: 320, damping: 28 }}
-              className="relative z-10 w-full max-w-lg rounded-3xl border border-white/15 bg-[#060b16] p-6 shadow-2xl"
+              className="card-specular relative z-10 w-full max-w-lg overflow-hidden rounded-3xl border border-white/15 bg-[#060b16]/98 shadow-2xl focus:outline-none"
             >
-              <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+              <div className="flex items-start justify-between gap-4 border-b border-white/10 bg-[#050914] p-5 sm:p-6">
                 <div>
-                  <span className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-sky-200">
-                    {selectedCert.category} · {selectedCert.year}
-                  </span>
-                  <h3 id="cert-modal-title" className="mt-2 font-display text-lg font-bold text-white">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md border border-sky-200/25 bg-sky-200/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-sky-200">
+                      {selectedCert.category} · {selectedCert.year}
+                    </span>
+                    {selectedCertIdx >= 0 && (
+                      <span className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] text-slate-400 tabular-nums">
+                        {selectedCertIdx + 1} / {filteredCerts.length}
+                      </span>
+                    )}
+                  </div>
+                  <h3 id="cert-modal-title" className="mt-2 font-display text-lg font-bold tracking-[-0.02em] text-white">
                     {selectedCert.title}
                   </h3>
-                  <p className="mt-0.5 font-mono text-xs text-slate-400">Issued by {selectedCert.issuer}</p>
+                  <p className="mt-0.5 font-mono text-xs text-slate-300/85">Issued by {selectedCert.issuer}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedCert(null)}
-                  aria-label="Close credential details"
-                  className="cursor-pointer rounded-xl border border-white/15 bg-white/5 p-2 text-slate-300 hover:bg-white/10 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <kbd className="hidden rounded-md border border-white/15 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] text-slate-400 sm:inline">
+                    ESC
+                  </kbd>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCert(null)}
+                    aria-label="Close credential details"
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
-              <div className="mt-5 space-y-4">
+              <div className="space-y-4 p-5 sm:p-6">
                 {selectedCert.credentialId && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#04070d] p-3 font-mono text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#04070d] p-3.5 font-mono text-[11px]">
                     <div className="min-w-0">
                       <span className="block text-[9px] uppercase tracking-wider text-slate-400">Credential ID</span>
                       <span className="break-all text-sky-200">{selectedCert.credentialId}</span>
@@ -233,7 +262,7 @@ export default function CertificatesSection() {
                     <button
                       type="button"
                       onClick={() => void handleCopyCredential(selectedCert.credentialId ?? "")}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] text-white hover:bg-white/10"
+                      className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] text-white transition hover:bg-white/10"
                     >
                       {copiedId ? <Check className="h-3 w-3 text-emerald-300" /> : <Copy className="h-3 w-3" />}
                       {copiedId ? "Copied" : "Copy"}
@@ -242,13 +271,13 @@ export default function CertificatesSection() {
                 )}
 
                 <div className="space-y-2">
-                  <p className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <p className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-300">
                     <CheckCircle2 className="h-3.5 w-3.5 text-sky-200" /> Key Topics Covered
                   </p>
-                  <ul className="space-y-1.5 text-xs text-slate-300">
+                  <ul className="space-y-1.5 text-xs text-slate-200/90">
                     {(COMPETENCIES[selectedCert.id] ?? ["Core technical competency and applied labs"]).map((c) => (
-                      <li key={c} className="flex items-start gap-2 rounded-lg border border-white/10 bg-white/[0.02] p-2">
-                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-sky-200" />
+                      <li key={c} className="flex items-start gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] p-2.5">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-200" />
                         <span>{c}</span>
                       </li>
                     ))}
@@ -256,26 +285,47 @@ export default function CertificatesSection() {
                 </div>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-                {selectedCert.verificationUrl ? (
-                  <a
-                    href={selectedCert.verificationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 font-mono text-xs text-sky-100 hover:bg-white/10"
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#050914] px-5 py-3.5">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={!canPrevCert}
+                    onClick={() => stepCert(-1)}
+                    aria-label="Previous credential"
+                    className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-xl border border-white/12 bg-white/[0.04] px-2.5 font-mono text-[10.5px] text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" /> View on LinkedIn
-                  </a>
-                ) : (
-                  <span />
-                )}
-                <button
-                  type="button"
-                  onClick={() => setSelectedCert(null)}
-                  className="cursor-pointer rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#04070d] hover:bg-slate-200"
-                >
-                  Close
-                </button>
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canNextCert}
+                    onClick={() => stepCert(1)}
+                    aria-label="Next credential"
+                    className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-xl border border-white/12 bg-white/[0.04] px-2.5 font-mono text-[10.5px] text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {selectedCert.verificationUrl && (
+                    <a
+                      href={selectedCert.verificationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-[11px] text-sky-100 transition hover:bg-white/10"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" /> LinkedIn
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCert(null)}
+                    className="min-h-[36px] cursor-pointer rounded-xl bg-white px-4 text-xs font-semibold text-[#04070d] transition hover:bg-slate-200"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
             </motion.div>
           </div>
