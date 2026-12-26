@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef, memo } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion, type Variants } from "motion/react";
 import {
   X,
@@ -193,7 +194,9 @@ export default function LocationMapModal({
     exit: { opacity: 0, scale: shouldReduceMotion ? 1 : 0.96, y: shouldReduceMotion ? 0 : 8, transition: { duration: 0.15 } },
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <div
@@ -343,6 +346,7 @@ export default function LocationMapModal({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
   AlertTriangle,
@@ -400,9 +401,11 @@ export default function ProjectsTab({
         </div>
       )}
 
-      {/* Case-study detail dossier modal */}
-      <AnimatePresence>
-        {selectedProject && (
+      {/* Case-study detail dossier modal (portaled above HeaderNav z-30 and chat launcher z-40) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {selectedProject && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -643,7 +646,9 @@ export default function ProjectsTab({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+          </AnimatePresence>,
+          document.body
+        )}
 
       <AiSpecModal
         isOpen={Boolean(specProject)}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { Award, Calendar, Check, CheckCircle2, ChevronLeft, ChevronRight, Copy, ExternalLink, ShieldCheck, X } from "lucide-react";
 import { CERTIFICATIONS_DATA } from "../data";
@@ -195,8 +196,10 @@ export default function CertificatesSection() {
         ))}
       </div>
 
-      <AnimatePresence>
-        {selectedCert && (
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {selectedCert && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
             role="dialog"
@@ -330,7 +333,9 @@ export default function CertificatesSection() {
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+          </AnimatePresence>,
+          document.body
+        )}
     </div>
   );
 }

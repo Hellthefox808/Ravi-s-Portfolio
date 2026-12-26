@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
   AlertTriangle,
@@ -141,7 +142,9 @@ export default function AiSpecModal({ isOpen, onClose, project, onAskAi }: AiSpe
     URL.revokeObjectURL(url);
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && project && (
         <div
@@ -282,6 +285,7 @@ export default function AiSpecModal({ isOpen, onClose, project, onAskAi }: AiSpe
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
