@@ -117,7 +117,12 @@ export function pickPreferredVoice(
     // 3. Same base language local first, then remote
     pick((v) => v.localService && v.lang.toLowerCase().startsWith(`${baseLang}-`)) ||
     pick((v) => v.lang.toLowerCase().startsWith(`${baseLang}-`)) ||
-    // 4. Reliable English fallback (local first)
+    // 4. For hi-IN without a Hindi pack, prefer Indian English (en-IN) over US English
+    (target === "hi-in"
+      ? pick((v) => v.localService && v.lang.toLowerCase() === "en-in") ||
+        pick((v) => v.lang.toLowerCase() === "en-in")
+      : undefined) ||
+    // 5. Reliable English fallback (local first)
     pick((v) => v.localService && v.lang.toLowerCase().startsWith("en-")) ||
     pick((v) => v.lang.toLowerCase().startsWith("en-")) ||
     (voices[0] as SpeechSynthesisVoice)

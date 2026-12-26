@@ -132,6 +132,15 @@ test("voice helpers strip URLs/Markdown and chunk long text below Chrome limit",
     "en-IN"
   );
   assert.equal(pickedLocal?.name, "Microsoft Heera - English (India)");
+
+  const pickedIndianFallback = pickPreferredVoice(
+    [
+      { name: "Microsoft David - English (United States)", lang: "en-US", localService: true },
+      { name: "Microsoft Ravi - English (India)", lang: "en-IN", localService: true },
+    ],
+    "hi-IN"
+  );
+  assert.equal(pickedIndianFallback?.name, "Microsoft Ravi - English (India)");
 });
 
 test("portfolio data invariants stay truthful and derived", () => {
