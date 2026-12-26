@@ -59,6 +59,21 @@ function getCatIcon(name: string) {
   }
 }
 
+const RADAR_LABELS: Record<string, string> = {
+  "p-react": "React & TS",
+  "p-node": "Node.js",
+  "p-ai": "Applied AI",
+  "p-python": "Python",
+  "p-networking": "Networking",
+  "p-cybersecurity": "Security",
+  "p-docker": "Docker & CI",
+  "p-databases": "Databases",
+};
+
+function plural(count: number, singular: string, pluralWord = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : pluralWord}`;
+}
+
 const RadarChart = memo(function RadarChart({
   skills,
   selectedId,
@@ -71,7 +86,7 @@ const RadarChart = memo(function RadarChart({
   const size = 320;
   const cx = size / 2;
   const cy = size / 2;
-  const maxR = 112;
+  const maxR = 104;
 
   const { polygon, points, mean } = useMemo(() => {
     const step = (2 * Math.PI) / Math.max(1, skills.length);
@@ -84,7 +99,7 @@ const RadarChart = memo(function RadarChart({
       skill: s,
       valuePoint: pointAt(i, s.proficiency),
       endPoint: pointAt(i, 100),
-      labelPoint: pointAt(i, 126),
+      labelPoint: pointAt(i, 128),
     }));
     const avg = Math.round(skills.reduce((acc, s) => acc + s.proficiency, 0) / Math.max(1, skills.length));
     return {
@@ -95,7 +110,12 @@ const RadarChart = memo(function RadarChart({
   }, [skills]);
 
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="mx-auto aspect-square w-full max-w-[340px]" role="img" aria-label="Skills proficiency radar chart">
+    <svg
+      viewBox="-34 -14 388 348"
+      className="mx-auto aspect-square w-full max-w-[380px]"
+      role="img"
+      aria-label="Skills proficiency radar chart"
+    >
       {[20, 40, 60, 80, 100].map((lvl) => (
         <circle
           key={lvl}
@@ -111,7 +131,7 @@ const RadarChart = memo(function RadarChart({
 
       {points.map(({ skill, endPoint, labelPoint }) => {
         const selected = skill.id === selectedId;
-        const shortLabel = skill.name.split(" ")[0] ?? skill.name;
+        const shortLabel = RADAR_LABELS[skill.id] ?? skill.name.replace(/,.*$/, "");
         return (
           <g key={skill.id}>
             <line x1={cx} y1={cy} x2={endPoint.x} y2={endPoint.y} stroke="rgba(148,163,184,0.14)" strokeWidth="1" />
@@ -121,7 +141,7 @@ const RadarChart = memo(function RadarChart({
               textAnchor="middle"
               dominantBaseline="middle"
               onClick={() => onSelect(skill.id)}
-              className={`cursor-pointer font-mono text-[9px] font-semibold uppercase ${selected ? "fill-white" : "fill-slate-400"}`}
+              className={`cursor-pointer font-mono text-[9.5px] font-semibold uppercase ${selected ? "fill-white" : "fill-slate-300"}`}
             >
               {shortLabel}
             </text>
@@ -163,7 +183,6 @@ export default function SkillHubPanel() {
   const [matrixView, setMatrixView] = useState<"grid" | "radar">("grid");
   const [selectedSkillId, setSelectedSkillId] = useState<string>(PLANETS_DATA[0]?.id ?? "");
 
-  // Blueprint catalog states (preserved from original Portfolio/SkillHubPanel)
   const [catalogSubTab, setCatalogSubTab] = useState<"ideas" | "stacks" | "matrix" | "criteria">("ideas");
   const [selectedCategory, setSelectedCategory] = useState<string>("fullstack");
   const [searchQuery, setSearchQuery] = useState("");
@@ -276,10 +295,10 @@ export default function SkillHubPanel() {
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-200">
             Capabilities &amp; Architecture
           </span>
-          <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
+          <h2 className="font-display text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl md:text-5xl">
             Skills Matrix &amp; Blueprint Catalog
           </h2>
-          <p className="max-w-2xl text-sm leading-relaxed text-slate-400">
+          <p className="max-w-2xl text-[15px] leading-[1.6] text-slate-300/85">
             Core technologies mapped directly to Ravi’s repositories and verified credentials,
             plus the full engineering project idea catalog and specification compiler.
           </p>
@@ -399,10 +418,10 @@ export default function SkillHubPanel() {
                           <div className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                             <div className="h-full rounded-full bg-gradient-to-r from-sky-200 to-blue-400" style={{ width: `${skill.proficiency}%` }} />
                           </div>
-                          <div className="mt-3 flex gap-4 font-mono text-[10px] text-slate-400">
-                            <span>{skill.projects.length} projects</span>
-                            <span>{skill.certs.length} certs</span>
-                            <span>{skill.repositories.length} repos</span>
+                          <div className="mt-3 flex gap-4 font-mono text-[10px] text-slate-300/80">
+                            <span>{plural(skill.projects.length, "project")}</span>
+                            <span>{plural(skill.certs.length, "cert")}</span>
+                            <span>{plural(skill.repositories.length, "repo")}</span>
                           </div>
                         </button>
                       );
@@ -497,7 +516,7 @@ export default function SkillHubPanel() {
             transition={{ duration: 0.2 }}
             className="space-y-6"
           >
-            <div className="flex flex-wrap gap-1.5 rounded-xl border border-white/10 bg-[#070d19]/85 p-1">
+            <div className="scrollbar-none flex flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-white/10 bg-[#070d19]/85 p-1 sm:flex-wrap sm:overflow-visible">
               {[
                 { id: "ideas" as const, label: "Idea Catalog", icon: BookOpen },
                 { id: "stacks" as const, label: "Tech Stacks", icon: Layers },
@@ -510,7 +529,7 @@ export default function SkillHubPanel() {
                     key={t.id}
                     type="button"
                     onClick={() => setCatalogSubTab(t.id)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 font-mono text-xs transition ${
+                    className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 font-mono text-xs transition ${
                       catalogSubTab === t.id ? "bg-white font-semibold text-[#04070d]" : "text-slate-300 hover:text-white"
                     }`}
                   >
@@ -736,17 +755,17 @@ export default function SkillHubPanel() {
                     ))}
                   </div>
                 </div>
-                <div className="space-y-3">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   {SELECTION_MATRIX_DATA[matrixDifficulty].map((entry, idx) => {
                     const [title, desc] = entry.split(": ");
                     return (
                       <div key={entry} className="flex items-start gap-3 rounded-xl border border-white/10 bg-[#04070d]/60 p-4">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/10 font-mono text-[11px] font-bold text-white">
-                          {idx + 1}
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-sky-200/20 bg-sky-200/10 font-mono text-[10.5px] font-bold text-sky-200 tabular-nums">
+                          {String(idx + 1).padStart(2, "0")}
                         </span>
                         <div>
                           <p className="text-xs font-semibold text-white">{title}</p>
-                          <p className="mt-1 text-xs leading-relaxed text-slate-400">{desc}</p>
+                          <p className="mt-1 text-xs leading-relaxed text-slate-300/85">{desc}</p>
                         </div>
                       </div>
                     );
@@ -780,19 +799,40 @@ export default function SkillHubPanel() {
                     </div>
                   ))}
                 </div>
-                <div className="space-y-4 rounded-3xl border border-white/10 bg-[#070d19]/85 p-6 lg:col-span-5">
-                  <h4 className="font-display text-lg font-bold text-white">Engineering Standards</h4>
-                  <ul className="space-y-3 text-xs leading-relaxed text-slate-300">
-                    <li>
-                      <strong className="text-white">Security by Default:</strong> Validate all inputs, enforce CSP/security headers, and keep secrets out of client bundles.
-                    </li>
-                    <li>
-                      <strong className="text-white">Reliability:</strong> Handle loading, empty, timeout, and offline recovery paths explicitly.
-                    </li>
-                    <li>
-                      <strong className="text-white">Maintainability:</strong> Keep single sources of truth for data, strict TypeScript contracts, and verifiable automated tests.
-                    </li>
-                  </ul>
+                <div className="flex flex-col gap-5 lg:col-span-5">
+                  <div className="space-y-4 rounded-3xl border border-white/10 bg-[#070d19]/85 p-6">
+                    <h4 className="font-display text-lg font-bold text-white">Engineering Standards</h4>
+                    <ul className="space-y-3 text-xs leading-relaxed text-slate-300">
+                      <li>
+                        <strong className="text-white">Security by Default:</strong> Validate all inputs, enforce CSP/security headers, and keep secrets out of client bundles.
+                      </li>
+                      <li>
+                        <strong className="text-white">Reliability:</strong> Handle loading, empty, timeout, and offline recovery paths explicitly.
+                      </li>
+                      <li>
+                        <strong className="text-white">Maintainability:</strong> Keep single sources of truth for data, strict TypeScript contracts, and verifiable automated tests.
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="flex-1 space-y-3.5 rounded-3xl border border-white/10 bg-[#070d19]/85 p-6">
+                    <h4 className="font-display text-base font-bold text-white">Release Readiness Checklist</h4>
+                    <ul className="space-y-2.5 text-xs text-slate-200/90">
+                      {[
+                        "Strict TypeScript checks (tsc --noEmit) pass with zero warnings",
+                        "Unit and HTTP integration tests run cleanly offline",
+                        "Security headers (CSP, HSTS, nosniff, DENY) verified in production",
+                        "Keyboard focus rings, skip link, and reduced-motion modes tested",
+                        "Responsive zero-overflow sweep across 320, 390, 768, and 1440 px",
+                        "Immutable previous deployment preserved for instant rollback",
+                      ].map((item) => (
+                        <li key={item} className="flex items-start gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.025] p-3">
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
             )}

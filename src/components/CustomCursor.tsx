@@ -70,10 +70,10 @@ export default function CustomCursor() {
       aria-hidden="true"
       style={{ x: ringX, y: ringY }}
       animate={{
-        scale: isPressed ? 0.82 : isInput ? 1.25 : isInteractive ? 1.45 : 1,
-        borderColor: isInteractive ? "rgba(147, 197, 253, 0.75)" : "rgba(255, 255, 255, 0.35)",
-        backgroundColor: isInteractive ? "rgba(147, 197, 253, 0.08)" : "rgba(255, 255, 255, 0)",
-        opacity: isSuppressed || isInput ? 0 : 1,
+        scale: isPressed ? 0.85 : isInput ? 1.15 : isInteractive ? 1.35 : 1,
+        borderColor: isInteractive ? "rgba(186, 230, 253, 0.55)" : "rgba(255, 255, 255, 0.22)",
+        backgroundColor: isInteractive ? "rgba(186, 230, 253, 0.05)" : "rgba(255, 255, 255, 0)",
+        opacity: isSuppressed || isInput ? 0 : 0.72,
       }}
       transition={{ type: "spring", stiffness: 420, damping: 28 }}
       className="pointer-events-none fixed top-0 left-0 z-50 flex h-7 w-7 items-center justify-center rounded-full border mix-blend-screen"

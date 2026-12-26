@@ -1077,49 +1077,57 @@ export default function AiChatPanel({
         )}
       </AnimatePresence>
 
-      {/* Launcher button */}
-      <button
-        type="button"
-        onClick={() => setIsAiOpen(!isAiOpen)}
-        aria-expanded={isAiOpen}
-        aria-label={isAiOpen ? "Close Ravi AI assistant" : "Open Ravi AI assistant"}
-        className="card-specular group flex cursor-pointer items-center gap-3 rounded-full border border-white/15 bg-[#081020]/95 p-1.5 pr-4 shadow-2xl backdrop-blur-xl transition hover:border-sky-200/45"
-      >
-        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/20 bg-[#04070d]">
-          {avatarFailed ? (
-            <div className="flex h-full w-full items-center justify-center font-display text-sm font-bold text-white">
-              R
+      {/* Floating launcher hides cleanly while drawer is open so it never overlaps controls */}
+      <AnimatePresence>
+        {!isAiOpen && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, scale: 0.9, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: 10 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setIsAiOpen(true)}
+            aria-expanded={false}
+            aria-label="Open Ravi AI assistant"
+            className="card-specular group flex cursor-pointer items-center gap-3 rounded-full border border-white/15 bg-[#081020]/95 p-1.5 pr-4 shadow-2xl backdrop-blur-xl transition hover:border-sky-200/45"
+          >
+            <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/20 bg-[#04070d]">
+              {avatarFailed ? (
+                <div className="flex h-full w-full items-center justify-center font-display text-sm font-bold text-white">
+                  R
+                </div>
+              ) : (
+                <img
+                  src={SOCIAL_LINKS.avatar}
+                  alt="Ravi AI"
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                  className="h-full w-full object-cover"
+                />
+              )}
+              <span
+                className={`absolute right-0.5 bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#081020] ${
+                  isListening
+                    ? "animate-pulse bg-rose-400"
+                    : activeSpeechId
+                    ? "animate-pulse bg-sky-300"
+                    : statusMeta.dot === "bg-emerald-400"
+                    ? "bg-emerald-400"
+                    : "bg-sky-300"
+                }`}
+              />
             </div>
-          ) : (
-            <img
-              src={SOCIAL_LINKS.avatar}
-              alt="Ravi AI"
-              referrerPolicy="no-referrer"
-              onError={() => setAvatarFailed(true)}
-              className="h-full w-full object-cover"
-            />
-          )}
-          <span
-            className={`absolute right-0.5 bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#081020] ${
-              isListening
-                ? "animate-pulse bg-rose-400"
-                : activeSpeechId
-                ? "animate-pulse bg-sky-300"
-                : statusMeta.dot === "bg-emerald-400"
-                ? "bg-emerald-400"
-                : "bg-sky-300"
-            }`}
-          />
-        </div>
-        <div className="text-left leading-tight">
-          <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-white">
-            Ask Ravi AI
-          </span>
-          <span className="block font-mono text-[9px] text-slate-300/85">
-            {isAiTyping ? "Responding..." : isListening ? "Listening..." : activeSpeechId ? "Speaking..." : "Online"}
-          </span>
-        </div>
-      </button>
+            <div className="text-left leading-tight">
+              <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-white">
+                Ask Ravi AI
+              </span>
+              <span className="block font-mono text-[9px] text-slate-300/85">
+                {isAiTyping ? "Responding..." : isListening ? "Listening..." : activeSpeechId ? "Speaking..." : "Online"}
+              </span>
+            </div>
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

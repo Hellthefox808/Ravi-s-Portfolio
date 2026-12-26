@@ -9,6 +9,7 @@ interface TimelineTabProps {
 
 export default function TimelineTab({ onAskAi }: TimelineTabProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [openSnippetId, setOpenSnippetId] = useState<string | null>(null);
   const [roleFilter, setRoleFilter] = useState<"all" | "engineering" | "leadership">("all");
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -105,6 +106,30 @@ export default function TimelineTab({ onAskAi }: TimelineTabProps) {
                   </div>
                 ))}
               </div>
+            </div>
+
+            <div className="card-specular rounded-3xl border border-white/[0.09] bg-[#070d19]/85 p-6">
+              <h3 className="mb-4 font-mono text-xs font-bold uppercase tracking-wider text-white">
+                Quick Career Snapshot
+              </h3>
+              <dl className="grid grid-cols-2 gap-3 text-xs">
+                <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-3.5">
+                  <dt className="font-mono text-[9.5px] uppercase tracking-wider text-slate-400">Active Rank</dt>
+                  <dd className="mt-1 font-display text-sm font-bold text-white">Under Officer (NCC)</dd>
+                </div>
+                <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-3.5">
+                  <dt className="font-mono text-[9.5px] uppercase tracking-wider text-slate-400">Community</dt>
+                  <dd className="mt-1 font-display text-sm font-bold text-white">626 SBU Volunteers</dd>
+                </div>
+                <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-3.5">
+                  <dt className="font-mono text-[9.5px] uppercase tracking-wider text-slate-400">Graduation</dt>
+                  <dd className="mt-1 font-display text-sm font-bold text-white">B.Tech Aug 2027</dd>
+                </div>
+                <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-3.5">
+                  <dt className="font-mono text-[9.5px] uppercase tracking-wider text-slate-400">Verified Certs</dt>
+                  <dd className="mt-1 font-display text-sm font-bold text-white">9 AWS &amp; Cisco</dd>
+                </div>
+              </dl>
             </div>
           </div>
 
@@ -226,25 +251,34 @@ export default function TimelineTab({ onAskAi }: TimelineTabProps) {
                   )}
 
                   {exp.codeSnippet && (
-                    <details className="rounded-xl border border-white/10 bg-[#04070d]/80">
-                      <summary className="flex cursor-pointer items-center justify-between px-3 py-2 font-mono text-[10px] text-slate-300 hover:text-white">
-                        <span>Reference implementation snippet</span>
+                    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#04070d]/80">
+                      <div className="flex items-center justify-between gap-2 px-3 py-1.5">
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            void handleCopyCode(exp.id, exp.codeSnippet ?? "");
-                          }}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-sky-200"
+                          aria-expanded={openSnippetId === exp.id}
+                          onClick={() => setOpenSnippetId((curr) => (curr === exp.id ? null : exp.id))}
+                          className="flex min-h-[30px] flex-1 cursor-pointer items-center gap-2 text-left font-mono text-[10.5px] text-slate-300 transition hover:text-white"
+                        >
+                          <Code2 className="h-3.5 w-3.5 shrink-0 text-sky-200" />
+                          <span>
+                            {openSnippetId === exp.id ? "Hide" : "View"} reference snippet
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyCode(exp.id, exp.codeSnippet ?? "")}
+                          className="inline-flex min-h-[30px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.05] px-2.5 py-1 font-mono text-[10px] text-sky-200 transition hover:bg-white/10"
                         >
                           {copiedId === exp.id ? <Check className="h-3 w-3 text-emerald-300" /> : <Copy className="h-3 w-3" />}
                           {copiedId === exp.id ? "Copied" : "Copy"}
                         </button>
-                      </summary>
-                      <pre className="overflow-x-auto border-t border-white/10 p-3 font-mono text-[10px] leading-relaxed text-slate-200">
-                        {exp.codeSnippet}
-                      </pre>
-                    </details>
+                      </div>
+                      {openSnippetId === exp.id && (
+                        <pre className="overflow-x-auto border-t border-white/10 p-3 font-mono text-[10px] leading-relaxed text-slate-200">
+                          {exp.codeSnippet}
+                        </pre>
+                      )}
+                    </div>
                   )}
                 </article>
               ))}

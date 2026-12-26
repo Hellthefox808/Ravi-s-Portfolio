@@ -32,7 +32,7 @@ export default function FooterSection({ onOpenAiChat }: FooterSectionProps) {
 
   return (
     <footer className="relative z-10 mt-auto border-t border-white/10 bg-[#050914]/88 backdrop-blur-xl print:hidden">
-      <div className="mx-auto flex max-w-[1600px] flex-col items-start justify-between gap-6 px-4 py-8 md:flex-row md:items-center md:px-8">
+      <div className="mx-auto flex max-w-[1600px] flex-col items-start justify-between gap-6 px-4 pt-8 pb-24 md:flex-row md:items-center md:px-8 md:pb-8 md:pr-48">
         <div className="flex flex-wrap items-center gap-3">
           <a
             href={SOCIAL_LINKS.linkedin}

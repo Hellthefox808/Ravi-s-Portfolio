@@ -26,6 +26,7 @@ import { BLUEPRINT_PROJECTS } from "../blueprintsData";
 import type { Project } from "../types";
 import { useDialogLock } from "../utils/useDialogLock";
 import ProjectCard from "./ProjectCard";
+import ProjectVisual from "./ProjectVisual";
 import AiSpecModal from "./AiSpecModal";
 
 interface ProjectsTabProps {
@@ -52,52 +53,6 @@ const BLUEPRINT_CATEGORIES = [
   "MarTech & B2B Funnels",
 ];
 
-function getProjectImageUrl(project: { title: string; category: string }): string {
-  const title = project.title.toLowerCase();
-  const category = project.category.toLowerCase();
-
-  if (title.includes("shivi") && !title.includes("ai")) {
-    return "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80";
-  }
-  if (title.includes("ncc") || title.includes("cmas")) {
-    return "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=800&q=80";
-  }
-  if (title.includes("shivi ai") || title.includes("multilingual")) {
-    return "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=800&q=80";
-  }
-  if (title.includes("biotrack") || title.includes("cell")) {
-    return "https://images.unsplash.com/photo-1530497610245-94d3c16cda28?auto=format&fit=crop&w=800&q=80";
-  }
-  if (title.includes("estate") || title.includes("property")) {
-    return "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=800&q=80";
-  }
-  if (title.includes("pravraha") || title.includes("gtm") || title.includes("revops")) {
-    return "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80";
-  }
-  if (title.includes("vogo")) {
-    return "https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=800&q=80";
-  }
-  if (title.includes("cisco") || title.includes("network") || title.includes("bsnl") || title.includes("ospf")) {
-    return "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=800&q=80";
-  }
-  if (title.includes("ledger") || title.includes("expense")) {
-    return "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=800&q=80";
-  }
-  if (title.includes("chat")) {
-    return "https://images.unsplash.com/photo-1611746872915-64382b5c76da?auto=format&fit=crop&w=800&q=80";
-  }
-  if (category.includes("ai") || category.includes("ml")) {
-    return "https://images.unsplash.com/photo-1555949963-aa79dcee981c?auto=format&fit=crop&w=800&q=80";
-  }
-  if (category.includes("cyber") || category.includes("security")) {
-    return "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=800&q=80";
-  }
-  if (category.includes("data")) {
-    return "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80";
-  }
-  return "https://images.unsplash.com/photo-1542831371-29b0f74f9713?auto=format&fit=crop&w=800&q=80";
-}
-
 export default function ProjectsTab({
   selectedProjCategory,
   setSelectedProjCategory,
@@ -108,7 +63,6 @@ export default function ProjectsTab({
   onAskAi,
 }: ProjectsTabProps) {
   const [copied, setCopied] = useState(false);
-  const [modalImgFailed, setModalImgFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [layoutMode, setLayoutMode] = useState<"carousel" | "grid">("grid");
   const [cardThemeMode, setCardThemeMode] = useState<"dark" | "light">("dark");
@@ -168,10 +122,6 @@ export default function ProjectsTab({
       onArrowRight: canStepNext ? () => handleStepProject(1) : undefined,
     }
   );
-
-  useEffect(() => {
-    setModalImgFailed(false);
-  }, [selectedProject?.id]);
 
   useEffect(() => {
     return () => {
@@ -342,18 +292,16 @@ export default function ProjectsTab({
                 setActiveIndex(idx);
               }
             }}
-            className="scrollbar-none flex snap-x snap-mandatory items-center gap-5 overflow-x-auto px-1 pb-4 pt-2"
+            className="scrollbar-none flex snap-x snap-mandatory items-stretch gap-5 overflow-x-auto px-2 pt-3 pb-4"
           >
             {filteredProjects.map((project, idx) => (
               <div key={project.id} className="shrink-0 snap-center">
                 <ProjectCard
                   project={project}
-                  imageUrl={getProjectImageUrl(project)}
                   onClick={() => setSelectedProject(project)}
                   onCompileSpec={setSpecProject}
                   index={idx}
                   isCarousel
-                  tiltAngle={Math.max(-3, Math.min(3, (idx - activeIndex) * 1.4))}
                   cardThemeMode={cardThemeMode}
                 />
               </div>
@@ -390,7 +338,6 @@ export default function ProjectsTab({
             <ProjectCard
               key={project.id}
               project={project}
-              imageUrl={getProjectImageUrl(project)}
               onClick={() => setSelectedProject(project)}
               onCompileSpec={setSpecProject}
               index={idx}
@@ -426,28 +373,14 @@ export default function ProjectsTab({
               transition={{ type: "spring", stiffness: 320, damping: 28 }}
               className="card-specular relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#060b16]/98 shadow-2xl focus:outline-none"
             >
-              {/* Compact preview banner with overlay meta & close button */}
-              <div className="relative shrink-0 overflow-hidden border-b border-white/10 bg-[#040812]">
-                {!modalImgFailed && (
-                  <img
-                    src={getProjectImageUrl(selectedProject)}
-                    alt={`${selectedProject.title} banner`}
-                    referrerPolicy="no-referrer"
-                    onError={() => setModalImgFailed(true)}
-                    className="h-32 w-full object-cover opacity-35 sm:h-36"
-                  />
-                )}
+              {/* Cohesive architectural preview banner with overlay meta & close button */}
+              <div className="relative h-32 shrink-0 overflow-hidden border-b border-white/10 bg-[#040812] sm:h-36">
+                <ProjectVisual project={selectedProject} variant="banner" />
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none ${
-                    modalImgFailed ? "hidden" : "absolute inset-0 bg-gradient-to-t from-[#060b16] via-[#060b16]/75 to-[#040812]/60"
-                  }`}
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060b16] via-[#060b16]/65 to-[#040812]/40"
                 />
-                <div
-                  className={`${
-                    modalImgFailed ? "relative p-5 sm:p-6" : "absolute inset-0 flex flex-col justify-between p-5 sm:px-6 sm:py-5"
-                  }`}
-                >
+                <div className="absolute inset-0 flex flex-col justify-between p-5 sm:px-6 sm:py-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md border border-sky-200/30 bg-[#070f1e]/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-200 backdrop-blur-md">
@@ -478,9 +411,7 @@ export default function ProjectsTab({
                   </div>
                   <h3
                     id="project-modal-title"
-                    className={`font-display text-xl font-bold tracking-[-0.025em] text-white sm:text-2xl ${
-                      modalImgFailed ? "mt-3" : ""
-                    }`}
+                    className="font-display text-xl font-bold tracking-[-0.025em] text-white sm:text-2xl"
                   >
                     {selectedProject.title}
                   </h3>

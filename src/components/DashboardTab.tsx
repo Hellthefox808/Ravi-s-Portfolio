@@ -71,15 +71,16 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
       {/* Left column: Identity, concise natural bio, and primary CTAs */}
       <div className="flex flex-col justify-center lg:col-span-5 xl:col-span-4">
         <div className="mb-4 flex items-center gap-2">
-          <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
-          <span className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-slate-300">
-            Ranchi, India · Open to Internships & Roles
+          <span className="inline-flex h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
+          <span className="whitespace-nowrap rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-slate-200 sm:tracking-[0.22em]">
+            <span className="sm:hidden">Ranchi, India · Open to Work</span>
+            <span className="hidden sm:inline">Ranchi, India · Open to Internships &amp; Roles</span>
           </span>
         </div>
 
-        {/* Profile photo card with subtle 3D tilt */}
+        {/* Profile photo card with dark vignette blending and subtle 3D tilt */}
         <div className="group relative mb-6 h-40 w-40 sm:h-44 sm:w-44">
-          <TiltCard className="h-full w-full rounded-3xl border border-white/15 bg-[#0a1222]/85 p-1.5 shadow-2xl">
+          <TiltCard className="h-full w-full rounded-3xl border border-white/15 bg-[#0a1222]/90 p-1.5 shadow-2xl">
             <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[18px] border border-white/10 bg-[#050a14]">
               {avatarFailed ? (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-center font-mono">
@@ -91,12 +92,15 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
                   src={SOCIAL_LINKS.avatar}
                   alt="Portrait of Ravi Ranjan Singh"
                   referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="h-full w-full object-cover object-top brightness-[0.94] contrast-[1.05] transition-transform duration-500 group-hover:scale-105"
                   onError={() => setAvatarFailed(true)}
                 />
               )}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#04070d]/70 via-transparent to-transparent" />
-              <div className="absolute bottom-2 left-2.5 flex items-center gap-1.5 rounded-md border border-white/15 bg-[#04070d]/85 px-2 py-0.5 font-mono text-[9px] font-semibold text-slate-200 backdrop-blur-md">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-[18px] shadow-[inset_0_0_28px_rgba(4,7,13,0.55)] bg-gradient-to-t from-[#04070d]/80 via-[#04070d]/10 to-[#04070d]/25"
+              />
+              <div className="absolute bottom-2 left-2.5 flex items-center gap-1.5 rounded-md border border-white/15 bg-[#04070d]/88 px-2 py-0.5 font-mono text-[9px] font-semibold text-slate-200 backdrop-blur-md">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 <span>23.34° N</span>
               </div>
@@ -418,27 +422,49 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
           </div>
         </TiltCard>
 
-        <div className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-[#070e1c]/70 p-4">
+        <TiltCard
+          onClick={() => setActiveTab("timeline")}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setActiveTab("timeline");
+            }
+          }}
+          className="card-specular flex cursor-pointer items-center gap-3.5 rounded-2xl border border-white/[0.09] bg-[#070e1c]/80 p-4 transition hover:border-sky-200/35"
+        >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-sky-200">
             <Briefcase className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-slate-400">Applied Roles</p>
+            <p className="font-mono text-[10px] uppercase tracking-wider text-slate-300/80">Applied Roles</p>
             <p className="truncate text-xs font-semibold text-white">
               {PORTFOLIO_METRICS.experienceRoles} Internships &amp; Leadership Roles
             </p>
           </div>
-        </div>
+        </TiltCard>
 
-        <div className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-[#070e1c]/70 p-4">
+        <TiltCard
+          onClick={() => setActiveTab("timeline")}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setActiveTab("timeline");
+            }
+          }}
+          className="card-specular flex cursor-pointer items-center gap-3.5 rounded-2xl border border-white/[0.09] bg-[#070e1c]/80 p-4 transition hover:border-sky-200/35"
+        >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-emerald-300">
             <Activity className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-slate-400">Academic Track</p>
+            <p className="font-mono text-[10px] uppercase tracking-wider text-slate-300/80">Academic Track</p>
             <p className="truncate text-xs font-semibold text-white">B.Tech CSE · 2023–2027</p>
           </div>
-        </div>
+        </TiltCard>
       </div>
     </motion.div>
   );

@@ -282,7 +282,7 @@ export const SKILL_CATEGORIES_DATA: IdeaCategory[] = [
     ideas: [
       { id: "mt-1", title: "AI Sales Funnel Analyzer", desc: "Visualize the marketing funnel steps and predict drop-off percentages.", difficulty: "Intermediate" },
       { id: "mt-2", title: "Predictive Lead Scorer", desc: "Rank prospective client accounts based on their interaction histories.", difficulty: "Intermediate" },
-      { id: "mt-3", title: "Customer Segmenter Hub", desc: "Cluster clients into cohorts using demographical and behavioral data.", difficulty: "Beginner" },
+      { id: "mt-3", title: "Customer Segmenter Hub", desc: "Cluster clients into cohorts using demographic and behavioral data.", difficulty: "Beginner" },
       { id: "mt-4", title: "Churn Prediction Analyzer", desc: "Identify accounts showing signs of cancellation risks.", difficulty: "Intermediate" },
       { id: "mt-5", title: "LTV Projection Calculator", desc: "Calculate expected lifetime values across customer groupings.", difficulty: "Beginner" },
       { id: "mt-6", title: "Voice of Customer Tracker", desc: "Categorize client reviews and feedback items into semantic themes.", difficulty: "Beginner" },
@@ -292,7 +292,7 @@ export const SKILL_CATEGORIES_DATA: IdeaCategory[] = [
       { id: "mt-10", title: "Campaign Attribution Modeler", desc: "Evaluate marketing channel efficiencies (first touch, last touch).", difficulty: "Intermediate" },
       { id: "mt-11", title: "URL UTM Attribution Tracker", desc: "Generate URLs with dynamic tracking tags and log click histories.", difficulty: "Beginner" },
       { id: "mt-12", title: "Drip Email Campaign Scheduler", desc: "Trigger scheduled outreach emails based on user registration triggers.", difficulty: "Intermediate" },
-      { id: "mt-13", title: "Cart Recovery Automator", desc: "Automate cart recovery alerts with respect to user notifications.", difficulty: "Intermediate" },
+      { id: "mt-13", title: "Cart Recovery Automator", desc: "Trigger timely cart recovery reminders based on user preferences.", difficulty: "Intermediate" },
       { id: "mt-14", title: "Whitepaper Download Gate", desc: "Secure contact forms storing user permission and tracking files.", difficulty: "Beginner" }
     ]
   },
@@ -337,10 +337,22 @@ export const TECH_STACKS_DATA: TechStack[] = [
       "Frontend: React.js / Next.js client",
       "Backend: FastAPI or Flask REST microservices",
       "Machine Learning: Scikit-learn, TensorFlow, PyTorch",
-      "Data Manipulation: Pandas, NumPy, Scapy",
+      "Data Manipulation: Pandas, NumPy, SQL",
       "Database: PostgreSQL for logs, Pinecone / ChromaDB for Vector Search",
       "Model Hosting: Containerized Docker images",
       "Experiment Tracking: MLflow, Weights & Biases"
+    ]
+  },
+  {
+    name: "AI Agents, RAG & LLM Systems",
+    subtitle: "For grounded knowledge assistants, workflow automation, and tool-using agents.",
+    items: [
+      "Models & APIs: Gemini API, OpenAI-compatible endpoints",
+      "Orchestration: LangChain, structured JSON schema validation",
+      "Retrieval: Embeddings, chunking pipelines, pgvector / ChromaDB",
+      "Streaming UX: Server-Sent Events (SSE) with AbortController",
+      "Reliability: Timeouts, retries, deterministic offline fallbacks",
+      "Safety: Prompt-injection guardrails, rate limits, zero leaked keys"
     ]
   },
   {
@@ -411,7 +423,7 @@ export const SELECTION_MATRIX_DATA = {
 export const EVALUATION_CRITERIA_DATA = [
   { metric: "Problem Relevance", percent: "10%", desc: "Direct alignment with user requirements and real-world issues." },
   { metric: "Feature Completeness", percent: "20%", desc: "All core, secondary, and administrative workflows implemented." },
-  { metric: "Architecture & Code Quality", percent: "15%", desc: "Structured folders, modular files, types safety, and documentation." },
+  { metric: "Architecture & Code Quality", percent: "15%", desc: "Structured folders, modular files, type safety, and documentation." },
   { metric: "User Experience (UX)", percent: "10%", desc: "Responsive views, high-contrast typography, and intuitive navigation." },
   { metric: "Security & Privacy", percent: "10%", desc: "Encrypted parameters, input validation, and secure authentication keys." },
   { metric: "Testing & Reliability", percent: "10%", desc: "Comprehensive unit testing, API checks, and failure recovery protocols." },

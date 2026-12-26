@@ -1,16 +1,15 @@
 import React, { useState, type KeyboardEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ChevronDown, Code2, Cpu, ExternalLink, Github } from "lucide-react";
+import { ChevronDown, Cpu, ExternalLink, Github } from "lucide-react";
 import type { Project } from "../types";
+import ProjectVisual from "./ProjectVisual";
 
 export interface ProjectCardProps {
   project: Project;
-  imageUrl: string;
   onClick: () => void;
   onCompileSpec?: (project: Project) => void;
   index?: number;
   isCarousel?: boolean;
-  tiltAngle?: number;
   cardThemeMode?: "dark" | "light";
 }
 
@@ -41,16 +40,13 @@ function isRealExternalUrl(url?: string): url is string {
 
 export default function ProjectCard({
   project,
-  imageUrl,
   onClick,
   onCompileSpec,
   index = 0,
   isCarousel = true,
-  tiltAngle = 0,
   cardThemeMode = "dark",
 }: ProjectCardProps) {
   const [isHovered, setIsHovered] = useState(false);
-  const [imgFailed, setImgFailed] = useState(false);
   const prefersReducedMotion = useReducedMotion();
 
   const isLight = cardThemeMode === "light";
@@ -74,24 +70,23 @@ export default function ProjectCard({
       role="button"
       aria-label={`Open details for ${project.title}`}
       animate={{
-        y: prefersReducedMotion ? 0 : isHovered ? -6 : 0,
-        rotate: prefersReducedMotion ? 0 : isHovered ? 0 : isCarousel ? tiltAngle : 0,
+        y: prefersReducedMotion ? 0 : isHovered ? -5 : 0,
       }}
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
-      className={`group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[26px] border p-5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 ${
+      className={`group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[24px] border p-5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 ${
         isLight
           ? index % 2 === 0
-            ? "border-slate-200 bg-[#f4f7fb] text-[#091224] shadow-xl hover:border-slate-400"
-            : "border-slate-200 bg-white text-[#091224] shadow-xl hover:border-slate-400"
+            ? "border-slate-200 bg-[#f4f7fb] text-[#091224] shadow-lg hover:border-slate-400"
+            : "border-slate-200 bg-white text-[#091224] shadow-lg hover:border-slate-400"
           : "card-specular border-white/[0.09] bg-gradient-to-b from-[#0d172c]/92 to-[#050a14]/96 text-slate-100 hover:border-sky-200/35"
       } ${
         isCarousel
-          ? "h-[430px] w-[280px] min-w-[280px] sm:h-[450px] sm:w-[316px] sm:min-w-[316px]"
+          ? "h-[430px] w-[280px] min-w-[280px] sm:h-[444px] sm:w-[316px] sm:min-w-[316px]"
           : "h-[430px] w-full"
       }`}
     >
-      {/* Header */}
-      <div className="space-y-2">
+      {/* Header (fixed minimum height keeps media aligned identically across rows) */}
+      <div className="min-h-[72px] shrink-0 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span
             className={`font-mono text-[10px] font-semibold uppercase tracking-[0.16em] ${
@@ -106,7 +101,7 @@ export default function ProjectCard({
           />
         </div>
         <h3
-          className={`line-clamp-2 font-display text-lg font-bold leading-snug tracking-tight ${
+          className={`line-clamp-2 font-display text-[17px] font-bold leading-snug tracking-[-0.015em] ${
             isLight ? "text-[#060f20]" : "text-white"
           }`}
         >
@@ -114,31 +109,15 @@ export default function ProjectCard({
         </h3>
       </div>
 
-      {/* Media container with resilient fallback */}
+      {/* Uniform schematic media container (shrink-0 prevents flex compression mismatches) */}
       <div
-        className={`relative mt-2 aspect-[16/10] w-full overflow-hidden rounded-2xl border ${
+        className={`relative mt-2 aspect-[16/10] w-full shrink-0 overflow-hidden rounded-2xl border ${
           isLight ? "border-slate-200 bg-slate-100" : "border-white/10 bg-[#050b16]"
         }`}
       >
-        {imgFailed ? (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0b1528] to-[#04070d] p-4 text-center">
-            <Code2 className="h-7 w-7 text-sky-200/80" />
-            <span className="font-mono text-[10px] uppercase tracking-widest text-slate-300">
-              {project.category}
-            </span>
-          </div>
-        ) : (
-          <img
-            src={imageUrl}
-            alt={`${project.title} preview`}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={() => setImgFailed(true)}
-            className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-          />
-        )}
-
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#04070d]/55 via-transparent to-transparent" />
+        <div className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]">
+          <ProjectVisual project={project} isLight={isLight} />
+        </div>
 
         {/* Quick actions */}
         <div className="absolute right-2 bottom-2 flex items-center gap-1.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
@@ -187,7 +166,7 @@ export default function ProjectCard({
 
       {/* Description */}
       <p
-        className={`mt-2 line-clamp-2 text-xs leading-relaxed ${
+        className={`mt-2.5 line-clamp-2 text-xs leading-relaxed ${
           isLight ? "text-slate-600" : "text-slate-300/90"
         }`}
       >
@@ -220,7 +199,7 @@ export default function ProjectCard({
       </div>
 
       {/* Footer action */}
-      <div className={`mt-2 border-t pt-2.5 text-center ${isLight ? "border-slate-200" : "border-white/10"}`}>
+      <div className={`mt-2.5 border-t pt-2.5 text-center ${isLight ? "border-slate-200" : "border-white/10"}`}>
         <span
           className={`inline-flex items-center justify-center gap-1 text-xs font-semibold ${
             isLight ? "text-[#0b1f44]" : "text-sky-200 group-hover:text-white"

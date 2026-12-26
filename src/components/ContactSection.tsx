@@ -170,7 +170,7 @@ export default function ContactSection() {
           <div className="card-specular flex items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-[#070d19]/85 p-4">
             <div className="min-w-0">
               <span className="block font-mono text-[10px] uppercase tracking-wider text-slate-300/80">Direct Email</span>
-              <a href={SOCIAL_LINKS.email} className="break-all font-mono text-xs text-white hover:text-sky-200">
+              <a href={SOCIAL_LINKS.email} className="inline-flex min-h-[28px] items-center break-all font-mono text-xs text-white hover:text-sky-200">
                 {CONTACT_EMAIL}
               </a>
             </div>
@@ -359,7 +359,7 @@ export default function ContactSection() {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <a
             href={buildMailtoHref()}
-            className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-400 underline decoration-white/20 underline-offset-2 hover:text-white"
+            className="inline-flex min-h-[30px] items-center gap-1.5 font-mono text-[11px] text-slate-300 underline decoration-white/25 underline-offset-2 hover:text-white"
           >
             <Mail className="h-3.5 w-3.5" /> Prefer mailto?
           </a>
