@@ -190,4 +190,4 @@ Or promote the previous immutable deployment in **Vercel Dashboard → Deploymen
 
 ### Production URL
 
-> *Pending Vercel authentication and live deployment verification (see execution report).*
+- **Live Portfolio:** https://ravi-s-portfolio-two.vercel.app/ *(verified HTTP `200` on `/`, `/projects`, `/ravios_banner.png`, `/api/health`, `/api/chat`, and `/api/generate-spec`)*
