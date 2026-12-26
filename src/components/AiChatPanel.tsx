@@ -430,11 +430,12 @@ export default function AiChatPanel({
         {isAiOpen && (
           <motion.section
             aria-label="Ravi AI assistant"
+            data-cursor="native"
             initial={{ opacity: 0, scale: 0.95, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 16 }}
             transition={{ type: "spring", stiffness: 360, damping: 30 }}
-            className="card-specular mb-3 flex h-[min(560px,calc(100vh-110px))] w-[calc(100vw-32px)] max-w-[404px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#060c18]/96 shadow-2xl backdrop-blur-xl"
+            className="card-specular relative mb-3 flex h-[min(600px,calc(100vh-110px))] w-[calc(100vw-32px)] max-w-[404px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#060c18]/96 shadow-2xl backdrop-blur-xl"
           >
             {/* Header with truthful live/offline pipeline status */}
             <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#081020] px-4 py-3">
@@ -509,77 +510,114 @@ export default function AiChatPanel({
               </div>
             </div>
 
-            {/* Collapsible voice & tools bar */}
-            {showSettings && (
-              <div className="space-y-3 border-b border-white/10 bg-[#050a14] p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-slate-300">Voice Language</span>
-                  <div className="flex gap-1">
-                    {VOICE_LANG_OPTIONS.map((opt) => (
+            {/* Floating settings overlay (never crushes the messages list) */}
+            <AnimatePresence>
+              {showSettings && (
+                <>
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={() => setShowSettings(false)}
+                    className="absolute inset-x-0 top-[61px] bottom-0 z-10 bg-black/50 backdrop-blur-[2px]"
+                  />
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="absolute inset-x-0 top-[61px] z-20 space-y-3 border-b border-white/12 bg-[#070d1b]/98 p-3.5 shadow-2xl backdrop-blur-xl"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-slate-300">
+                        Voice Language
+                      </span>
+                      <div className="flex gap-1">
+                        {VOICE_LANG_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => handleVoiceLangChange(opt.id)}
+                            title={opt.hint}
+                            className={`cursor-pointer rounded-lg border px-2.5 py-1 font-mono text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200/60 ${
+                              voiceLang === opt.id
+                                ? "border-white bg-white text-[#04070d]"
+                                : "border-white/12 bg-white/[0.04] text-slate-300 hover:border-white/25 hover:text-white"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+                      <span id="autosend-label" className="font-mono text-[10.5px] text-slate-200">
+                        Auto-send after speaking
+                      </span>
                       <button
-                        key={opt.id}
                         type="button"
-                        onClick={() => handleVoiceLangChange(opt.id)}
-                        title={opt.hint}
-                        className={`cursor-pointer rounded-lg border px-2 py-1 font-mono text-[10px] font-semibold transition ${
-                          voiceLang === opt.id
-                            ? "border-white bg-white text-[#04070d]"
-                            : "border-white/10 bg-white/5 text-slate-300 hover:text-white"
+                        role="switch"
+                        aria-checked={autoSendVoice}
+                        aria-labelledby="autosend-label"
+                        onClick={handleAutoSendToggle}
+                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200/70 ${
+                          autoSendVoice
+                            ? "border-sky-200/70 bg-sky-300"
+                            : "border-white/20 bg-white/10"
                         }`}
                       >
-                        {opt.label}
+                        <span
+                          className={`inline-block h-3.5 w-3.5 rounded-full shadow-sm transition-transform ${
+                            autoSendVoice ? "translate-x-[18px] bg-[#04070d]" : "translate-x-[3px] bg-slate-200"
+                          }`}
+                        />
                       </button>
-                    ))}
-                  </div>
-                </div>
+                    </div>
 
-                <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 font-mono text-[10px] text-slate-200">
-                  <span>Auto-send after speaking</span>
-                  <input
-                    type="checkbox"
-                    checked={autoSendVoice}
-                    onChange={handleAutoSendToggle}
-                    className="h-3.5 w-3.5 accent-sky-300"
-                  />
-                </label>
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search conversation..."
+                        aria-label="Search chat messages"
+                        className="min-h-[36px] w-full rounded-xl border border-white/12 bg-[#04070d] py-1.5 pl-8.5 pr-3 font-mono text-[11px] text-white placeholder-slate-400 transition focus:border-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-200/20 focus-visible:outline-none"
+                      />
+                    </div>
 
-                <div className="relative">
-                  <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search conversation..."
-                    aria-label="Search chat messages"
-                    className="w-full rounded-lg border border-white/10 bg-[#0a1324] py-1.5 pl-8 pr-2 font-mono text-[11px] text-white placeholder-slate-400 focus:border-sky-200/40 focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleExport}
-                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 py-1.5 font-mono text-[10px] text-slate-200 hover:bg-white/10"
-                  >
-                    <Download className="h-3 w-3" /> Export
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stopSpeech();
-                      stopListening();
-                      lastSpokenRef.current = "";
-                      setPinnedIds([]);
-                      setSpeechError(null);
-                      handleClearChat();
-                    }}
-                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-rose-400/25 bg-rose-500/10 py-1.5 font-mono text-[10px] text-rose-200 hover:bg-rose-500/20"
-                  >
-                    <Trash2 className="h-3 w-3" /> Clear
-                  </button>
-                </div>
-              </div>
-            )}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleExport();
+                          setShowSettings(false);
+                        }}
+                        className="inline-flex min-h-[34px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] py-1.5 font-mono text-[10px] font-medium text-slate-200 transition hover:border-white/25 hover:bg-white/10"
+                      >
+                        <Download className="h-3.5 w-3.5" /> Export
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopSpeech();
+                          stopListening();
+                          lastSpokenRef.current = "";
+                          setPinnedIds([]);
+                          setSpeechError(null);
+                          setShowSettings(false);
+                          handleClearChat();
+                        }}
+                        className="inline-flex min-h-[34px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/10 py-1.5 font-mono text-[10px] font-medium text-rose-200 transition hover:bg-rose-500/20"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Clear
+                      </button>
+                    </div>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
 
             {/* Active speech status strip */}
             {activeSpeechId && (
@@ -622,12 +660,6 @@ export default function AiChatPanel({
                           <span className="font-mono text-[11px] text-slate-300">Thinking...</span>
                         )}
 
-                        {msg.fallback && (
-                          <span className="mt-2 inline-block rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[9px] text-slate-300">
-                            Offline knowledge base
-                          </span>
-                        )}
-
                         {msg.error && msg.retryPrompt && (
                           <button
                             type="button"
@@ -639,21 +671,26 @@ export default function AiChatPanel({
                         )}
                       </div>
 
-                      <div className="mt-1 flex items-center gap-1.5 px-1 font-mono text-[9px] text-slate-400">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1 px-1 font-mono text-[9.5px] text-slate-400">
                         <span>{msg.timestamp}</span>
+                        {msg.fallback && (
+                          <span className="ml-1 rounded border border-white/[0.08] bg-white/[0.03] px-1.5 py-[1px] text-[8.5px] text-slate-400">
+                            Offline KB
+                          </span>
+                        )}
                         {!isUser && msg.content && (
-                          <>
+                          <div className="ml-1 flex items-center gap-0.5">
                             <button
                               type="button"
                               onClick={() => speakMessage(msg)}
                               aria-label={activeSpeechId === msg.id ? "Stop reading message" : "Read message aloud"}
                               title={activeSpeechId === msg.id ? "Stop speaking" : "Read aloud"}
-                              className="cursor-pointer rounded p-0.5 hover:text-white"
+                              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-white/10 hover:text-white"
                             >
                               {activeSpeechId === msg.id ? (
-                                <Volume2 className="h-3 w-3 text-sky-200" />
+                                <Volume2 className="h-3.5 w-3.5 text-sky-200" />
                               ) : (
-                                <VolumeX className="h-3 w-3" />
+                                <VolumeX className="h-3.5 w-3.5" />
                               )}
                             </button>
                             <button
@@ -665,20 +702,24 @@ export default function AiChatPanel({
                               }
                               aria-label={pinned ? "Unpin message" : "Pin message"}
                               title={pinned ? "Unpin" : "Pin"}
-                              className="cursor-pointer rounded p-0.5 hover:text-white"
+                              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-white/10 hover:text-white"
                             >
-                              {pinned ? <Pin className="h-3 w-3 text-sky-200" /> : <PinOff className="h-3 w-3" />}
+                              {pinned ? <Pin className="h-3.5 w-3.5 text-sky-200" /> : <PinOff className="h-3.5 w-3.5" />}
                             </button>
                             <button
                               type="button"
                               onClick={() => void handleCopy(msg.id, msg.content)}
                               aria-label="Copy message"
                               title="Copy"
-                              className="cursor-pointer rounded p-0.5 hover:text-white"
+                              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-white/10 hover:text-white"
                             >
-                              {copiedId === msg.id ? <Check className="h-3 w-3 text-emerald-300" /> : <Copy className="h-3 w-3" />}
+                              {copiedId === msg.id ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-300" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
                             </button>
-                          </>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -688,19 +729,25 @@ export default function AiChatPanel({
               <div ref={endRef} />
             </div>
 
-            {/* Quick prompts */}
-            <div className="scrollbar-none flex gap-1.5 overflow-x-auto border-t border-white/10 bg-[#050a14] px-3 py-2">
-              {AI_CHAT_SUGGESTIONS.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  disabled={isAiTyping}
-                  onClick={() => handleSendMessage(undefined, chip)}
-                  className="shrink-0 cursor-pointer rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] text-slate-300 transition hover:border-sky-200/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {chip}
-                </button>
-              ))}
+            {/* Quick prompts with clean horizontal edge fade */}
+            <div className="relative border-t border-white/10 bg-[#050a14]">
+              <div className="scrollbar-none flex gap-1.5 overflow-x-auto px-3 py-2 pr-8">
+                {AI_CHAT_SUGGESTIONS.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    disabled={isAiTyping}
+                    onClick={() => handleSendMessage(undefined, chip)}
+                    className="shrink-0 cursor-pointer rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] text-slate-300 transition hover:border-sky-200/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 right-0 bottom-0 w-10 bg-gradient-to-l from-[#050a14] to-transparent"
+              />
             </div>
 
             {interimTranscript && (
@@ -735,7 +782,7 @@ export default function AiChatPanel({
                 maxLength={1500}
                 placeholder={isListening ? `Listening (${voiceLang})...` : "Ask about projects, experience, or resume..."}
                 aria-label="Message Ravi AI"
-                className="min-h-[40px] flex-1 rounded-xl border border-white/15 bg-[#04070d] px-3 py-2 text-xs text-white placeholder-slate-400 focus:border-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-200/20"
+                className="min-h-[40px] flex-1 rounded-xl border border-white/15 bg-[#04070d] px-3 py-2 text-xs text-white placeholder-slate-400 transition focus:border-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-200/20 focus-visible:outline-none"
               />
               <button
                 type="button"

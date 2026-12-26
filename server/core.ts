@@ -285,17 +285,17 @@ export function getMockResponse(msg: string): string {
     return [
       "Ravi's verified academic background:",
       "",
-      "- **B.Tech CSE (Data Science & Cloud Computing):** Sarala Birla University, Ranchi (`Aug 2023 – Aug 2027`)",
-      "- **Higher Secondary (Science):** L. A. Garden High School (`Apr 2021 – Apr 2023`)",
-      "- **Secondary School:** Army Public School, Ranchi (`Apr 2011 – Apr 2021`)",
+      "- **B.Tech CSE (Data Science & Cloud Computing):** Sarala Birla University, Ranchi *(Aug 2023 – Aug 2027)*",
+      "- **Higher Secondary (Science):** L. A. Garden High School *(Apr 2021 – Apr 2023)*",
+      "- **Secondary School:** Army Public School, Ranchi *(Apr 2011 – Apr 2021)*",
     ].join("\n");
   }
   if (query.includes("volunteer") || query.includes("swachh") || query.includes("sbu") || query.includes("award") || query.includes("best cadet") || query.includes("honor") || query.includes("scholarship")) {
     return [
       "Ravi's volunteering, community operations, and honors:",
       "",
-      "- **Student Volunteer Lead — SBU (`Jun 2024 – Present`):** Administers the **Volunteers, SBU** community (**626 members**), event briefings, and event-day operations",
-      "- **Swachh Bharat Abhiyan (`Oct 2018 – Present`):** Community Outreach & Volunteer Lead for cleanliness, sanitation, and Shramdaan drives",
+      "- **Student Volunteer Lead — SBU *(Jun 2024 – Present)*:** Administers the **Volunteers, SBU** community (**626 members**), event briefings, and event-day operations",
+      "- **Swachh Bharat Abhiyan *(Oct 2018 – Present)*:** Community Outreach & Volunteer Lead for cleanliness, sanitation, and Shramdaan drives",
       "- **Honors:** **Best Cadet Award (Sep 2019)**, **NCC Scholarship (2019)** with newspaper coverage, **2nd in Battalion Shooting** & TSC shooting",
     ].join("\n");
   }

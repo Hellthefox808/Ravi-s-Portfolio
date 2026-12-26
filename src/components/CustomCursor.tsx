@@ -5,6 +5,7 @@ export default function CustomCursor() {
   const [isVisible, setIsVisible] = useState(false);
   const [isInteractive, setIsInteractive] = useState(false);
   const [isInput, setIsInput] = useState(false);
+  const [isSuppressed, setIsSuppressed] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
 
   const mouseX = useMotionValue(-100);
@@ -31,8 +32,10 @@ export default function CustomCursor() {
       if (!target) return;
       const clickable = target.closest('button, a, [role="button"], .cursor-pointer');
       const inputEl = target.closest("input, textarea, select, [contenteditable]");
+      const nativeZone = target.closest('[data-cursor="native"]');
       setIsInteractive(Boolean(clickable));
       setIsInput(Boolean(inputEl));
+      setIsSuppressed(Boolean(nativeZone));
     };
 
     const handleDown = () => {
@@ -70,7 +73,7 @@ export default function CustomCursor() {
         scale: isPressed ? 0.82 : isInput ? 1.25 : isInteractive ? 1.45 : 1,
         borderColor: isInteractive ? "rgba(147, 197, 253, 0.75)" : "rgba(255, 255, 255, 0.35)",
         backgroundColor: isInteractive ? "rgba(147, 197, 253, 0.08)" : "rgba(255, 255, 255, 0)",
-        opacity: isInput ? 0.25 : 1,
+        opacity: isSuppressed || isInput ? 0 : 1,
       }}
       transition={{ type: "spring", stiffness: 420, damping: 28 }}
       className="pointer-events-none fixed top-0 left-0 z-50 flex h-7 w-7 items-center justify-center rounded-full border mix-blend-screen"

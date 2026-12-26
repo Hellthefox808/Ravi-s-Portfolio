@@ -36,11 +36,13 @@ a,
   touch-action: manipulation;
 }
 
-/* WCAG 2.2 AA visible keyboard focus indicator */
-:focus-visible {
-  outline: 2px solid #bae6fd;
-  outline-offset: 2px;
-  border-radius: 8px;
+/* WCAG 2.2 AA visible keyboard focus indicator (in @layer base so explicit focus-visible:outline-none overrides cleanly without double rings) */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #bae6fd;
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
 }
 
 /* Specular top hairline highlight (Linear / Vercel dark card signature) */
