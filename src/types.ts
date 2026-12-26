@@ -25,6 +25,7 @@ export interface Experience {
   id: string;
   role: string;
   company: string;
+  employmentType?: string;
   period: string;
   location: string;
   status: "active" | "completed";
@@ -33,6 +34,15 @@ export interface Experience {
   techStack: string[];
   lessons: string;
   codeSnippet?: string;
+}
+
+export interface RecognitionItem {
+  id: string;
+  title: string;
+  organization: string;
+  period: string;
+  kind: "volunteering" | "honor";
+  summary: string;
 }
 
 export interface TimelineMilestone {

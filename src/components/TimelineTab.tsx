@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Briefcase, Check, Code2, Copy, FileDown, FileText, GraduationCap, Server, Sliders } from "lucide-react";
-import { EXPERIENCE_DATA, TIMELINE_MILESTONES } from "../data";
+import { Award, Briefcase, Check, Code2, Copy, FileDown, FileText, GraduationCap, HeartHandshake, Server, Sliders } from "lucide-react";
+import { EXPERIENCE_DATA, RECOGNITION_AND_VOLUNTEERING, TIMELINE_MILESTONES } from "../data";
 import { CONTACT_EMAIL, SOCIAL_LINKS } from "../constants";
 
 interface TimelineTabProps {
@@ -41,39 +41,68 @@ export default function TimelineTab({ onAskAi }: TimelineTabProps) {
             Experience &amp; Timeline
           </h2>
           <p className="max-w-2xl text-sm leading-relaxed text-slate-400">
-            Academic foundations, applied internships across software, telecom, and data science,
-            and leadership work building NCC-CMAS.
+            Verified LinkedIn career track spanning software, telecom, and data science roles,
+            NCC leadership (Under Officer &amp; Sergeant), SBU event operations, and community service.
           </p>
         </div>
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-          {/* Timeline flow */}
-          <div className="rounded-3xl border border-white/10 bg-[#070d19]/85 p-6 sm:p-8 lg:col-span-6">
-            <h3 className="mb-8 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-white">
-              <Sliders className="h-4 w-4 text-sky-200" /> Academic &amp; Engineering Track
-            </h3>
+          {/* Timeline + Volunteering & Honors column */}
+          <div className="space-y-6 lg:col-span-5">
+            <div className="rounded-3xl border border-white/10 bg-[#070d19]/85 p-6 sm:p-8">
+              <h3 className="mb-8 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-white">
+                <Sliders className="h-4 w-4 text-sky-200" /> Academic &amp; Engineering Track
+              </h3>
 
-            <div className="relative ml-3 space-y-7 border-l border-white/15 pl-8">
-              {TIMELINE_MILESTONES.map((milestone) => (
-                <div key={`${milestone.year}-${milestone.title}`} className="relative">
-                  <span className="absolute top-0 -left-[45px] flex h-6 w-6 items-center justify-center rounded-lg border border-white/20 bg-[#081020] text-sky-200">
-                    {milestone.type === "academic" && <GraduationCap className="h-3.5 w-3.5" />}
-                    {milestone.type === "project" && <Code2 className="h-3.5 w-3.5" />}
-                    {milestone.type === "deployment" && <Server className="h-3.5 w-3.5" />}
-                    {milestone.type === "research" && <Briefcase className="h-3.5 w-3.5" />}
-                  </span>
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-                    <span className="font-mono text-[11px] font-semibold text-sky-200">{milestone.year}</span>
-                    <h4 className="mt-1 font-display text-base font-bold text-white">{milestone.title}</h4>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{milestone.description}</p>
+              <div className="relative ml-3 space-y-6 border-l border-white/15 pl-8">
+                {TIMELINE_MILESTONES.map((milestone) => (
+                  <div key={`${milestone.year}-${milestone.title}`} className="relative">
+                    <span className="absolute top-0 -left-[45px] flex h-6 w-6 items-center justify-center rounded-lg border border-white/20 bg-[#081020] text-sky-200">
+                      {milestone.type === "academic" && <GraduationCap className="h-3.5 w-3.5" />}
+                      {milestone.type === "project" && <Code2 className="h-3.5 w-3.5" />}
+                      {milestone.type === "deployment" && <Server className="h-3.5 w-3.5" />}
+                      {milestone.type === "research" && <Briefcase className="h-3.5 w-3.5" />}
+                    </span>
+                    <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                      <span className="font-mono text-[11px] font-semibold text-sky-200">{milestone.year}</span>
+                      <h4 className="mt-1 font-display text-sm font-bold text-white">{milestone.title}</h4>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{milestone.description}</p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-3xl border border-white/10 bg-[#070d19]/85 p-6">
+              <h3 className="mb-4 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-white">
+                <Award className="h-4 w-4 text-sky-200" /> Volunteering &amp; Honors
+              </h3>
+              <div className="space-y-3">
+                {RECOGNITION_AND_VOLUNTEERING.map((item) => (
+                  <div key={item.id} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex items-start gap-2">
+                        {item.kind === "volunteering" ? (
+                          <HeartHandshake className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                        ) : (
+                          <Award className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-200" />
+                        )}
+                        <div>
+                          <h4 className="font-display text-xs font-bold text-white">{item.title}</h4>
+                          <p className="font-mono text-[10px] text-slate-400">{item.organization}</p>
+                        </div>
+                      </div>
+                      <span className="font-mono text-[10px] text-sky-200">{item.period}</span>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-400">{item.summary}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
           {/* Resume Card & Experience Stack */}
-          <div className="space-y-6 lg:col-span-6">
+          <div className="space-y-6 lg:col-span-7">
             <div className="rounded-3xl border border-white/15 bg-gradient-to-br from-[#0e1a32] to-[#060b16] p-6">
               <span className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-200">
                 Print-Ready ATS Layout
@@ -111,15 +140,22 @@ export default function TimelineTab({ onAskAi }: TimelineTabProps) {
                         {exp.company} · {exp.location}
                       </p>
                     </div>
-                    <span
-                      className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
-                        exp.status === "active"
-                          ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
-                          : "border-white/10 bg-white/5 text-slate-300"
-                      }`}
-                    >
-                      {exp.status === "active" ? "Active" : exp.period}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {exp.employmentType && (
+                        <span className="rounded-md border border-sky-300/20 bg-sky-950/50 px-2 py-0.5 font-mono text-[10px] font-medium text-sky-200">
+                          {exp.employmentType}
+                        </span>
+                      )}
+                      <span
+                        className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                          exp.status === "active"
+                            ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
+                            : "border-white/10 bg-white/5 text-slate-300"
+                        }`}
+                      >
+                        {exp.status === "active" ? "Active" : exp.period}
+                      </span>
+                    </div>
                   </div>
 
                   {exp.status === "active" && (
@@ -134,6 +170,17 @@ export default function TimelineTab({ onAskAi }: TimelineTabProps) {
                       </li>
                     ))}
                   </ul>
+
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {exp.techStack.slice(0, 7).map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[9.5px] text-slate-300"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
 
                   {exp.codeSnippet && (
                     <details className="rounded-xl border border-white/10 bg-[#04070d]/80">
@@ -176,49 +223,49 @@ export default function TimelineTab({ onAskAi }: TimelineTabProps) {
           </p>
         </div>
 
-        <section className="mb-3">
-          <h2 className="mb-1.5 border-b border-black pb-0.5 text-[11px] font-bold uppercase tracking-wider text-black">
+        <section className="mb-2.5">
+          <h2 className="mb-1 border-b border-black pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-black">
             Education
           </h2>
-          <div className="space-y-1.5 text-[10px]">
+          <div className="space-y-1 text-[9.5px]">
             <div className="flex justify-between">
               <div>
-                <strong>Sarala Birla University</strong> — B.Tech CSE (Data Science &amp; Cloud Computing)
+                <strong>Sarala Birla University, Ranchi</strong> — B.Tech CSE (Data Science &amp; Cloud Computing)
               </div>
-              <span className="font-mono font-bold">2023 – 2027</span>
+              <span className="font-mono font-bold">Aug 2023 – Aug 2027</span>
             </div>
             <div className="flex justify-between">
               <div>
-                <strong>Army Public School</strong> — Senior Secondary (Class XII)
+                <strong>L. A. Garden High School</strong> — Higher Secondary Education (Science)
               </div>
-              <span className="font-mono font-bold">2021 – 2023</span>
+              <span className="font-mono font-bold">Apr 2021 – Apr 2023</span>
             </div>
             <div className="flex justify-between">
               <div>
-                <strong>Army Public School</strong> — Matriculation (Class X)
+                <strong>Army Public School, Ranchi</strong> — Secondary School (General Studies)
               </div>
-              <span className="font-mono font-bold">2011 – 2021</span>
+              <span className="font-mono font-bold">Apr 2011 – Apr 2021</span>
             </div>
           </div>
         </section>
 
-        <section className="mb-3">
-          <h2 className="mb-1.5 border-b border-black pb-0.5 text-[11px] font-bold uppercase tracking-wider text-black">
-            Experience &amp; Applied Projects
+        <section className="mb-2.5">
+          <h2 className="mb-1 border-b border-black pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-black">
+            Experience &amp; Leadership
           </h2>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {EXPERIENCE_DATA.map((exp) => (
               <div key={exp.id}>
-                <div className="flex justify-between text-[10.5px]">
+                <div className="flex justify-between text-[10px]">
                   <strong>{exp.role}</strong>
                   <span className="font-mono font-bold">{exp.period}</span>
                 </div>
-                <div className="mb-0.5 flex justify-between text-[9.5px] italic">
+                <div className="mb-0.5 flex justify-between text-[9px] italic">
                   <span>{exp.company}</span>
                   <span className="font-mono">{exp.location}</span>
                 </div>
-                <ul className="list-disc space-y-0.5 pl-4 text-[10px]">
-                  {exp.responsibilities.map((r) => (
+                <ul className="list-disc space-y-0.5 pl-4 text-[9.5px]">
+                  {exp.responsibilities.slice(0, 2).map((r) => (
                     <li key={r}>{r}</li>
                   ))}
                 </ul>
@@ -227,16 +274,27 @@ export default function TimelineTab({ onAskAi }: TimelineTabProps) {
           </div>
         </section>
 
-        <section>
-          <h2 className="mb-1.5 border-b border-black pb-0.5 text-[11px] font-bold uppercase tracking-wider text-black">
+        <section className="mb-2">
+          <h2 className="mb-1 border-b border-black pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-black">
             Technical Skills &amp; Verified Credentials
           </h2>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-[10px]">
+          <div className="grid grid-cols-2 gap-x-5 gap-y-0.5 text-[9.5px]">
             <div><strong>Languages:</strong> TypeScript, JavaScript, Python, SQL, Dart, Kotlin</div>
-            <div><strong>Frameworks:</strong> React 19, Node.js, Express, LangChain, Three.js, Scikit-Learn</div>
+            <div><strong>Frameworks:</strong> React 19, Node.js, Express, Three.js, Pandas, Folium</div>
             <div><strong>Cloud &amp; Networking:</strong> AWS, Docker, GPON/FTTH, Cisco IOS, Redis, Supabase</div>
             <div><strong>Credentials:</strong> AWS AI Security &amp; Governance, Cisco SDSI, CCNA (ENSA, SRWE, ITN), Python 1 &amp; 2</div>
           </div>
+        </section>
+
+        <section>
+          <h2 className="mb-1 border-b border-black pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-black">
+            Honors &amp; Volunteering
+          </h2>
+          <p className="text-[9.5px]">
+            <strong>Best Cadet Award &amp; NCC Scholarship (2019)</strong> (newspaper coverage) ·{" "}
+            <strong>TSC Shooting &amp; 2nd Position (Bn Level)</strong> ·{" "}
+            <strong>Swachh Bharat Abhiyan Volunteer Lead</strong> (Oct 2018 – Present)
+          </p>
         </section>
       </div>
     </div>

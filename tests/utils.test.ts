@@ -7,6 +7,8 @@ import {
   PLANETS_DATA,
   PORTFOLIO_METRICS,
   PROJECTS_DATA,
+  RECOGNITION_AND_VOLUNTEERING,
+  TIMELINE_MILESTONES,
 } from "../src/data.ts";
 import {
   escapeHtml,
@@ -74,6 +76,9 @@ test("portfolio data invariants stay truthful and derived", () => {
   assert.equal(PORTFOLIO_METRICS.projects, PROJECTS_DATA.length);
   assert.equal(PORTFOLIO_METRICS.verifiedCredentials, CERTIFICATIONS_DATA.length);
   assert.equal(PORTFOLIO_METRICS.experienceRoles, EXPERIENCE_DATA.length);
+  assert.equal(EXPERIENCE_DATA.length, 6);
+  assert.ok(TIMELINE_MILESTONES.some((m) => m.title.includes("L. A. Garden High School")));
+  assert.ok(RECOGNITION_AND_VOLUNTEERING.some((r) => r.title.includes("Best Cadet Award")));
 
   // Verify no fake placeholder GitHub accounts remain
   for (const skill of PLANETS_DATA) {

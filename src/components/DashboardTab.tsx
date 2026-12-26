@@ -275,7 +275,7 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
                 {hoveredSatellite === "projects" &&
                   "Browse 20 cataloged projects across Applied AI, Full-Stack, Networking, and Data Science."}
                 {hoveredSatellite === "timeline" &&
-                  "Review internships at PravRaha, BSNL, and Cognifyz, academic milestones, and the print-ready resume."}
+                  "Review 6 verified LinkedIn roles across PravRaha, BSNL, Cognifyz, NCC Under Officer/Sergeant, and SBU Volunteer Lead."}
                 {!hoveredSatellite &&
                   "Select or hover a satellite node to jump directly to a module—animation pauses on focus or reduced motion."}
               </p>

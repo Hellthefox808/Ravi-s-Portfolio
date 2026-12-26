@@ -1,4 +1,4 @@
-import type { Project, Experience, Certification, Planet, TimelineMilestone } from "./types";
+import type { Project, Experience, Certification, Planet, TimelineMilestone, RecognitionItem } from "./types";
 
 export const PROJECTS_DATA: Project[] = [
   {
@@ -392,20 +392,21 @@ export const PROJECTS_DATA: Project[] = [
 export const EXPERIENCE_DATA: Experience[] = [
   {
     id: "exp-ncc",
-    role: "Systems Architect & Lead Developer",
-    company: "19 Jh BN NCC (Sarala Birla University)",
-    period: "2025 - Present",
-    location: "Ranchi, India",
+    role: "Under Officer (UO) | Senior Division NCC",
+    company: "National Cadet Corps (19 Jharkhand Battalion · SBU)",
+    employmentType: "Leadership",
+    period: "Aug 2024 - Present",
+    location: "Ranchi, Jharkhand, India (On-site)",
     status: "active",
     responsibilities: [
-      "Architected NCC-CMAS (NCC Cadet Management & Administration System) to digitize attendance and records for battalion operations.",
-      "Built parade muster roll workflows, platoon record reconciliation, and role-based access control using Supabase and Redis caching.",
-      "Delivered end-to-end testing and deployment coordination with academic mentors at Sarala Birla University.",
+      "Serve as Under Officer (UO) in the Senior Division (SD), mentoring junior cadets on discipline, drill, parade preparation, and ceremonial dignitary escort duties.",
+      "Architected NCC-CMAS (NCC Cadet Management & Administration System) to digitize attendance, muster rolls, and platoon records with RBAC, Supabase, and Redis caching.",
+      "Secured 2nd position in Battalion-level shooting (19 Jh BN), with Thal Sainik Camp (TSC) shooting exposure and CATC / Pre-RDC (PRDC) training participation.",
     ],
     architecture: "React 19 SPA -> Express Gateway -> Supabase PostgreSQL -> Redis Cache -> Socket.IO",
-    techStack: ["React 19", "TypeScript", "Node.js", "Express", "Supabase", "Redis", "Socket.IO"],
+    techStack: ["Leadership", "Command & Control", "React 19", "TypeScript", "Supabase", "Redis", "Socket.IO"],
     lessons:
-      "Separating live attendance socket updates from transactional database writes via Redis prevents contention during peak muster rolls.",
+      "Consistent parade discipline and clear delegation directly translate into how reliable engineering teams coordinate under pressure.",
     codeSnippet: `// Atomic parade attendance deduplication key helper
 export function buildAttendanceKey(paradeDate: string, cadetRegNo: string): string {
   const safeDate = paradeDate.trim();
@@ -414,22 +415,41 @@ export function buildAttendanceKey(paradeDate: string, cadetRegNo: string): stri
 }`,
   },
   {
+    id: "exp-sbu-volunteer",
+    role: "Student Volunteer Lead | Event Operations & Community Administration",
+    company: "Sarala Birla University (SBU)",
+    employmentType: "Leadership",
+    period: "Jun 2024 - Present",
+    location: "Ranchi, Jharkhand, India (On-site)",
+    status: "active",
+    responsibilities: [
+      "Administer the Volunteers, SBU WhatsApp community (626 members) for organized briefings, announcements, and event coordination.",
+      "Coordinate event planning, schedule communication, volunteer task allocation, and event-day operations across university programs.",
+      "Support participant guidance, orderly crowd movement, incident escalation to organizers, and post-event follow-up closures.",
+    ],
+    architecture: "Pre-Event Briefings -> Community Dispatch (626 Members) -> On-Ground Escalation -> Post-Event Closure",
+    techStack: ["Event Operations", "Incident Command", "Field Coordination", "Community Admin", "Communication"],
+    lessons:
+      "Clear written briefings and defined escalation paths eliminate most on-ground bottlenecks during large multi-team campus events.",
+  },
+  {
     id: "exp-pravraha",
     role: "Full Stack AI SaaS Developer Intern",
     company: "PravRaha",
+    employmentType: "Internship",
     period: "Jun 2026 - Aug 2026",
-    location: "Phoenix, AZ (Remote)",
+    location: "Phoenix, Arizona, US (Remote)",
     status: "completed",
     responsibilities: [
-      "Built component-driven React/TypeScript interfaces and multi-tenant dashboard views for PravRaha's B2B AI SaaS workflows.",
-      "Implemented lead qualification and CRM stage transitions using LangChain, Gemini API, and Node.js REST services.",
-      "Added JSON Schema response validation and prompt-injection guardrails to reduce malformed automated outputs.",
-      "Worked with Docker containers, Git workflows, and GitHub Actions CI checks.",
+      "Built responsive, reusable React.js, JavaScript (ES6+), HTML5, and CSS3 web interfaces for PravRaha's B2B AI SaaS platform.",
+      "Developed AI automation pipelines integrating LLMs, prompt engineering, and workflow orchestration across CRM and Revenue Operations (RevOps) flows.",
+      "Supported lead qualification, sales routing, follow-up automation, and AI Go-to-Market (GTM) onboarding workflows via REST APIs and automated data sync.",
+      "Collaborated in Agile sprints with code reviews, pull requests, modular architecture, and Git/GitHub branching workflows.",
     ],
-    architecture: "React SPA -> Express API Gateway -> LangChain Orchestrator -> MongoDB",
-    techStack: ["React", "TypeScript", "Node.js", "Express", "LangChain", "Gemini API", "MongoDB", "Docker"],
+    architecture: "React SPA -> REST API Integration -> LLM Automation Pipeline -> CRM & RevOps Workflows",
+    techStack: ["React.js", "JavaScript (ES6+)", "REST APIs", "LLM Integration", "RevOps", "AI GTM", "Git/GitHub", "Agile"],
     lessons:
-      "Strict schema contracts and bounded retries are essential before connecting LLM outputs to CRM state changes.",
+      "Strict input/output validation and modular API boundaries are essential before connecting LLM workflows to live CRM pipelines.",
     codeSnippet: `// Validating structured lead qualification output
 export function isValidLeadScore(score: unknown): score is number {
   return typeof score === "number" && Number.isFinite(score) && score >= 0 && score <= 100;
@@ -439,20 +459,21 @@ export function isValidLeadScore(score: unknown): score is number {
     id: "exp-bsnl",
     role: "Telecommunications Engineering Apprentice",
     company: "BSNL LTD",
+    employmentType: "Part-time",
     period: "May 2026 - Aug 2026",
-    location: "Ranchi, India",
+    location: "Ranchi, Jharkhand, India (On-site)",
     status: "completed",
     responsibilities: [
-      "Completed telecom apprenticeship at the Central Fiber Exchange studying FTTH and GPON access architectures.",
-      "Inspected OLT chassis racks, Optical Distribution Frames (ODF), and 1:32 / 1:64 passive optical splitters.",
-      "Practiced optical attenuation loss budget calculations (-8 to -28 dBm window) and subscriber ONT fault isolation.",
-      "Reviewed core IP/MPLS packet routing and edge switch configurations supporting regional backbones.",
+      "Gained live telecom infrastructure exposure with BSNL, including a technical visit to a BSNL Fiber Exchange studying FTTH and GPON architectures.",
+      "Observed Optical Line Terminals (OLTs), fiber distribution racks, passive optical splitters, structured cabling, and routing equipment.",
+      "Traced end-to-end traffic flow from core routing through the OLT and passive ODN to subscriber-side ONT/ONU units.",
+      "Learned practical network monitoring, fault identification, preventive maintenance, documentation, and cable management discipline.",
     ],
-    architecture: "Core IP/MPLS -> OLT Chassis -> ODF Patch Matrix -> Passive ODN Splitters -> Subscriber ONT",
-    techStack: ["GPON", "FTTH", "OLT/ODF/ODN", "Fiber Optics", "Cisco IOS", "OTDR"],
+    architecture: "Core Routing -> OLT Chassis -> ODF Patch Matrix -> Passive ODN Splitters -> Subscriber ONT/ONU",
+    techStack: ["GPON", "FTTH", "OLT/ODF/ODN", "Fiber Optics", "Network Monitoring", "Fault Diagnosis"],
     lessons:
-      "Passive optical networks depend on tight attenuation budgets at every splice and connector to stay stable at scale.",
-    codeSnippet: `// Optical Link Loss Budget Estimator (GPON Class B+)
+      "Telecom reliability depends equally on optical link discipline, clean physical cabling, and systematic documentation.",
+    codeSnippet: `// Standard GPON Class B+ Optical Link Loss Budget Reference
 export function calculateOpticalMarginDb(fiberLengthKm: number, splitRatio: 32 | 64): number {
   const fiberLoss = fiberLengthKm * 0.35;
   const splitterLoss = splitRatio === 32 ? 17.5 : 20.5;
@@ -467,20 +488,21 @@ export function calculateOpticalMarginDb(fiberLengthKm: number, splitRatio: 32 |
     id: "exp-cognifyz",
     role: "Data Science Intern",
     company: "Cognifyz Technologies",
+    employmentType: "Internship",
     period: "Jun 2026 - Jul 2026",
-    location: "Remote, India",
+    location: "Nagpur, Maharashtra, India (Remote)",
     status: "completed",
     responsibilities: [
-      "Ran Exploratory Data Analysis (EDA) on multi-feature restaurant and commerce datasets.",
-      "Built interactive geospatial density visualizations with Python, Folium, and OpenStreetMap tiles.",
-      "Trained and evaluated rating regression and classification baselines with Scikit-Learn, Pandas, and NumPy.",
-      "Documented feature correlations, residual behavior, and practical business takeaways.",
+      "Inspected, cleaned, and preprocessed real-world restaurant datasets (missing-value analysis, validation, and structuring for ML workflows).",
+      "Conducted descriptive analysis and EDA across ratings, pricing, cuisines, table booking, and online delivery trends.",
+      "Performed geospatial latitude/longitude analysis and built interactive maps and visualizations using Folium, Matplotlib, and Seaborn.",
+      "Applied feature engineering and categorical encoding in Python, Pandas, NumPy, and Google Colab (Offer Letter & Completion Certificate verified).",
     ],
-    architecture: "CSV Ingestion -> Pandas Cleaning -> Folium Geospatial Views -> Scikit-Learn Evaluation",
-    techStack: ["Python", "Pandas", "NumPy", "Scikit-Learn", "Folium", "Matplotlib", "Seaborn"],
+    architecture: "Raw CSV -> Pandas Cleaning & Validation -> Feature Engineering -> Folium Geospatial Views",
+    techStack: ["Python", "Pandas", "NumPy", "Matplotlib", "Seaborn", "Folium", "Google Colab", "EDA"],
     lessons:
-      "Data cleaning, outlier inspection, and feature scaling consistently matter more than swapping in heavier algorithms.",
-    codeSnippet: `// Great-circle distance helper for geospatial clustering (Python)
+      "Thorough data cleaning, validation, and clear visual storytelling drive better decisions than complex modeling alone.",
+    codeSnippet: `# Great-circle distance helper for geospatial clustering (Python)
 import numpy as np
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -489,6 +511,55 @@ def haversine_km(lat1, lon1, lat2, lon2):
     dlon = np.radians(lon2 - lon1)
     a = np.sin(dlat / 2)**2 + np.cos(np.radians(lat1)) * np.cos(np.radians(lat2)) * np.sin(dlon / 2)**2
     return r * 2 * np.arctan2(np.sqrt(a), np.sqrt(1 - a))`,
+  },
+  {
+    id: "exp-ncc-jd",
+    role: "Sergeant (SGT) | Junior Division NCC",
+    company: "National Cadet Corps (3 Jharkhand Battalion · APS)",
+    employmentType: "Leadership",
+    period: "Apr 2018 - Mar 2020",
+    location: "Ranchi, Jharkhand, India (On-site)",
+    status: "completed",
+    responsibilities: [
+      "Honoured with the Best Cadet Award (2019) and NCC Scholarship (2019) with newspaper recognition at Army Public School, Ranchi.",
+      "Selected for Thal Sainik Camp (TSC) and Inter-Group shooting, securing 2nd position at the 3 Jharkhand Battalion level.",
+      "Coordinated formations, communication, and discipline involving approximately 700 JD cadets during TSC-related activities and assisted two NCC camps.",
+      "Completed NCC Trekking Camp (2019) and received formal appreciation from the School Chairman, Principal, and senior NCC authorities.",
+    ],
+    architecture: "Cadet Training -> Camp Coordination (2 Camps) -> TSC / Inter-Group Shooting -> Peer Mentoring",
+    techStack: ["Team Coordination", "Drill & Parade", "Marksmanship", "Discipline", "Public Service"],
+    lessons:
+      "Early responsibility in high-discipline cadet camps built enduring habits of punctuality, accountability, and calm execution.",
+  },
+];
+
+export const RECOGNITION_AND_VOLUNTEERING: RecognitionItem[] = [
+  {
+    id: "rec-swachh",
+    title: "Community Outreach & Volunteer Lead",
+    organization: "Swachh Bharat Abhiyan",
+    period: "Oct 2018 - Present",
+    kind: "volunteering",
+    summary:
+      "Ongoing cleanliness, sanitation, Shramdaan, and responsible waste-management awareness drives across public and community spaces.",
+  },
+  {
+    id: "rec-best-cadet",
+    title: "Best Cadet Award — National Cadet Corps",
+    organization: "National Cadet Corps (NCC), 3 Jharkhand Battalion",
+    period: "Sep 2019",
+    kind: "honor",
+    summary:
+      "Recognized for overall cadet performance, discipline, leadership, turnout, and active participation at Army Public School, Ranchi.",
+  },
+  {
+    id: "rec-ncc-scholarship",
+    title: "NCC Scholarship & Newspaper Recognition",
+    organization: "Army Public School, Ranchi · Local Press",
+    period: "2019",
+    kind: "honor",
+    summary:
+      "Awarded the 2019 NCC Scholarship and featured in newspaper coverage highlighting cadet leadership and scholarship recipients.",
   },
 ];
 
@@ -587,39 +658,59 @@ export const CERTIFICATIONS_DATA: Certification[] = [
 
 export const TIMELINE_MILESTONES: TimelineMilestone[] = [
   {
-    year: "2011 - 2021",
-    title: "Matriculation (Class X)",
-    description: "Completed foundational schooling at Army Public School, building early discipline in mathematics and science.",
+    year: "Apr 2011 - Apr 2021",
+    title: "Secondary School — Army Public School (APS), Ranchi",
+    description:
+      "General Studies with NCC Junior Division (3 Jh BN), Taekwondo black belt, national-level 400m athletics, 3× House Captain, and science exhibition awards.",
     type: "academic",
   },
   {
-    year: "2021 - 2023",
-    title: "Senior Secondary (Class XII)",
-    description: "Completed higher secondary education at Army Public School with focus on core analytical and computing fundamentals.",
+    year: "Apr 2018 - Mar 2020",
+    title: "NCC Sergeant (JD) · Best Cadet 2019 & Scholarship",
+    description:
+      "Best Cadet Award (2019), NCC Scholarship (2019) with newspaper recognition, TSC & Inter-Group shooting (2nd in Battalion), and camp coordination (~700 cadets).",
+    type: "deployment",
+  },
+  {
+    year: "Apr 2021 - Apr 2023",
+    title: "Higher Secondary (Science) — L. A. Garden High School",
+    description:
+      "Completed higher secondary schooling in Science with focus on mathematics, analytical reasoning, and computing fundamentals.",
     type: "academic",
   },
   {
-    year: "2023 - 2027",
-    title: "B.Tech CSE — Data Science & Cloud Computing",
-    description: "Pursuing Bachelor of Technology at Sarala Birla University, Ranchi, specializing in Data Structures, Cloud Computing, Data Science, and Networking.",
+    year: "Aug 2023 - Aug 2027",
+    title: "B.Tech CSE — Sarala Birla University, Ranchi",
+    description:
+      "Specializing in Data Science and Cloud Computing across DSA, DBMS, Operating Systems, Computer Networks, Machine Learning, and Cloud Architecture.",
     type: "academic",
+  },
+  {
+    year: "Jun 2024 - Present",
+    title: "NCC Under Officer (UO) & SBU Volunteer Lead",
+    description:
+      "Senior Division leadership with 19 Jharkhand Battalion NCC (Aug 2024–Present) and Volunteer Lead managing the 626-member Volunteers, SBU community (Jun 2024–Present).",
+    type: "deployment",
   },
   {
     year: "2025 - Present",
     title: "NCC-CMAS Architecture & Applied AI Projects",
-    description: "Architected NCC-CMAS for 19 Jh BN NCC and built flagship local-first and AI engineering projects including ShiVi, ShiVi AI, and BioTrack 4D.",
+    description:
+      "Architected NCC-CMAS for 19 Jh BN NCC and built flagship local-first and AI engineering projects including ShiVi, ShiVi AI, and BioTrack 4D.",
     type: "project",
   },
   {
-    year: "2026",
-    title: "Internships & Verified Certifications",
-    description: "Completed engineering roles at PravRaha, BSNL LTD, and Cognifyz Technologies, alongside 9 verified AWS and Cisco credentials.",
+    year: "May - Aug 2026",
+    title: "Internships & 9 Verified AWS / Cisco Credentials",
+    description:
+      "Completed roles at PravRaha (AI SaaS Intern, Phoenix AZ Remote), BSNL LTD (Telecom, Ranchi), and Cognifyz Technologies (Data Science Intern, Nagpur Remote), plus 9 verified credentials.",
     type: "deployment",
   },
   {
     year: "2027",
     title: "Graduation & Production Systems Focus",
-    description: "Graduating B.Tech CSE and targeting full-time roles across software engineering, applied AI, and cloud infrastructure.",
+    description:
+      "Graduating B.Tech CSE and targeting full-time roles across software engineering, applied AI, and cloud infrastructure.",
     type: "research",
   },
 ];

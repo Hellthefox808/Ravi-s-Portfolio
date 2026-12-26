@@ -117,15 +117,21 @@ Represent Ravi accurately, concisely, and professionally. Do not invent achievem
 PROFILE:
 - Name: Ravi Ranjan Singh
 - Focus: Software Engineering, Applied AI, Cloud Computing, Networking, and Cybersecurity
-- Education: B.Tech in Computer Science & Engineering (Data Science & Cloud Computing), Sarala Birla University, Ranchi (2023 - 2027)
+- Education: B.Tech CSE (Data Science & Cloud Computing), Sarala Birla University, Ranchi (Aug 2023 - Aug 2027); Higher Secondary (Science), L. A. Garden High School (Apr 2021 - Apr 2023); Secondary School, Army Public School, Ranchi (Apr 2011 - Apr 2021)
 - Location: Ranchi, Jharkhand, India
 - Contact: raviranjansingh601520@gmail.com | github.com/Hellthefox808 | linkedin.com/in/ravi-ranjan-singh-0808ii
 
-EXPERIENCE:
-1. PravRaha (Jun 2026 - Aug 2026) — Full Stack AI SaaS Developer Intern: React/TypeScript multi-tenant dashboards, LangChain + Gemini API + Node.js lead workflows, schema validation guardrails, Docker, GitHub Actions.
-2. BSNL LTD (May 2026 - Aug 2026) — Telecommunications Engineering Apprentice: Central Fiber Exchange FTTH/GPON study, OLT/ODF/1:32 & 1:64 splitters, optical loss budgets (-8 to -28 dBm), IP/MPLS edge routing analysis.
-3. Cognifyz Technologies (Jun 2026 - Jul 2026) — Data Science Intern: EDA, Folium geospatial heatmaps, Scikit-Learn/Pandas/NumPy rating regression pipelines.
-4. 19 Jharkhand Battalion NCC, Sarala Birla University (2025 - Present) — Systems Architect & Lead Developer: NCC-CMAS digital cadet administration platform with React 19, TypeScript, Supabase, Redis, Socket.IO, RBAC.
+EXPERIENCE (6 verified LinkedIn roles):
+1. Under Officer (UO) | Senior Division NCC — 19 Jharkhand Battalion NCC, Sarala Birla University (Aug 2024 - Present, Ranchi): Cadet leadership & mentoring, drill/parade & dignitary escort, 2nd in Battalion shooting & TSC shooting exposure, PRDC/CATC camps, and architect of NCC-CMAS digital cadet management platform.
+2. Student Volunteer Lead | Event Operations & Community Administration — Sarala Birla University (Jun 2024 - Present, Ranchi): Administers the 626-member Volunteers, SBU WhatsApp community, event briefings, event-day ops, escalation, and post-event follow-ups.
+3. Full Stack AI SaaS Developer Intern — PravRaha (Jun 2026 - Aug 2026, Phoenix, AZ Remote): React.js/ES6+ B2B AI SaaS interfaces, LLM & prompt-engineering automation, CRM/RevOps & AI GTM workflows, REST API sync, Agile PR reviews.
+4. Telecommunications Engineering Apprentice (Part-time) — BSNL LTD (May 2026 - Aug 2026, Ranchi): BSNL Fiber Exchange visit, FTTH/GPON (OLT, passive splitters, ONT/ONU), structured cabling, traffic flow tracing, monitoring & fault diagnosis.
+5. Data Science Intern — Cognifyz Technologies (Jun 2026 - Jul 2026, Nagpur Remote): Restaurant dataset cleaning, EDA, Folium geospatial lat/lon analysis, feature engineering & encoding in Python, Pandas, NumPy, Matplotlib, Seaborn, Google Colab.
+6. Sergeant (SGT) | Junior Division NCC — 3 Jharkhand Battalion NCC, Army Public School (Apr 2018 - Mar 2020, Ranchi): Best Cadet Award (2019), NCC Scholarship (2019, newspaper coverage), TSC & Inter-Group shooting (2nd in Battalion), coordinated ~700 JD cadets & 2 camps.
+
+VOLUNTEERING & HONORS:
+- Community Outreach & Volunteer Lead — Swachh Bharat Abhiyan (Oct 2018 - Present)
+- Best Cadet Award (Sep 2019) & NCC Scholarship (2019, newspaper recognition)
 
 FLAGSHIP PROJECTS (20 cataloged on GitHub @Hellthefox808):
 - ShiVi — Offline-first disaster coordination platform (Dart/Flutter, SQLite/Drift outbox sync, peer mesh).
@@ -198,28 +204,28 @@ export function getMockResponse(msg: string): string {
   }
   if (query.includes("ncc") || query.includes("cmas") || query.includes("command")) {
     return [
-      "**NCC-CMAS** digitizes cadet attendance, parade muster rolls, and platoon records for the **19 Jharkhand Battalion NCC** at Sarala Birla University.",
+      "Ravi serves as **Under Officer (UO)** in the **19 Jharkhand Battalion NCC** (Aug 2024–Present, Sarala Birla University) and previously served as **Sergeant (SGT)** in Junior Division NCC (3 Jh BN, Best Cadet 2019 & NCC Scholarship).",
       "",
-      "- **Stack:** React 19, TypeScript, Node.js, Express, Supabase, Redis, Socket.IO",
-      "- **Key Controls:** Role-based access across Commanding Officer, Platoon Commander, and Cadet workflows",
+      "- **NCC-CMAS:** Digitizes cadet attendance, parade muster rolls, and platoon records with React 19, TypeScript, Node.js, Express, Supabase, Redis, and Socket.IO",
+      "- **Highlights:** 2nd in Battalion shooting, Thal Sainik Camp (TSC) shooting, CATC/Pre-RDC camps, and coordinating ~700 JD cadets during TSC activities",
       "- **Repository:** https://github.com/Hellthefox808/NCC-CRM-V1.0",
     ].join("\n");
   }
   if (query.includes("pravraha") || query.includes("saas") || query.includes("revops")) {
     return [
-      "At **PravRaha** (Jun–Aug 2026), Ravi worked as a Full Stack AI SaaS Developer Intern building multi-tenant React/TypeScript dashboards and Node.js + LangChain CRM workflows.",
+      "At **PravRaha** (Jun–Aug 2026, Phoenix AZ · Remote), Ravi interned as a Full Stack AI SaaS Developer building responsive React.js/ES6+ web interfaces and LLM automation pipelines.",
       "",
-      "- **Guardrails:** JSON Schema output validation and prompt-safety checks on automated pipelines",
-      "- **Delivery:** Dockerized services and GitHub Actions CI/CD",
+      "- **Focus:** B2B CRM workflows, RevOps automation (lead qualification, routing, follow-ups), AI GTM onboarding, and REST API sync",
+      "- **Workflow:** Agile sprints, PR code reviews, modular design, and Git/GitHub branching",
       "- **Repository:** https://github.com/Hellthefox808/PravRaha-GTM-SaaS",
     ].join("\n");
   }
   if (query.includes("bsnl") || query.includes("telecom") || query.includes("gpon") || query.includes("ftth")) {
     return [
-      "During his apprenticeship at **BSNL LTD** (May–Aug 2026, Ranchi), Ravi studied FTTH and GPON optical access networks at the Central Fiber Exchange.",
+      "At **BSNL LTD** (May–Aug 2026, Ranchi · Part-time), Ravi gained live telecom infrastructure exposure including a technical visit to a BSNL Fiber Exchange studying FTTH and GPON architectures.",
       "",
-      "- Inspected OLT chassis racks, ODF patch frames, and 1:32 / 1:64 passive optical splitters",
-      "- Practiced optical loss budget analysis (-8 dBm to -28 dBm operating window) and IP/MPLS routing review",
+      "- Observed OLTs, passive optical splitters, telecom racks, structured cabling, and routing equipment",
+      "- Traced end-to-end traffic flow from core routing → OLT → passive ODN → subscriber ONT/ONU alongside monitoring and fault-diagnosis practices",
     ].join("\n");
   }
   if (query.includes("network") || query.includes("cisco") || query.includes("routing") || query.includes("ospf") || query.includes("sdsi")) {
@@ -242,17 +248,18 @@ export function getMockResponse(msg: string): string {
     return [
       "Ravi's Data Science work includes:",
       "",
-      "- **Cognifyz Technologies (Jun–Jul 2026):** EDA, Folium geospatial heatmaps, and Scikit-Learn rating models",
+      "- **Cognifyz Technologies (Jun–Jul 2026, Nagpur Remote):** Restaurant dataset cleaning, EDA, Folium geospatial lat/lon maps, feature engineering & encoding (Python, Pandas, NumPy, Matplotlib, Seaborn, Google Colab)",
       "- **BioTrack 4D:** Cellular migration vector tracking with Python, OpenCV, and Three.js",
       "- **Real Estate Valuation Engine:** FRED macroeconomic indicators combined with LightGBM/XGBoost regression",
     ].join("\n");
   }
   if (query.includes("summary") || query.includes("resume") || query.includes("background") || query.includes("hire")) {
     return [
-      "**Ravi Ranjan Singh** — B.Tech CSE (Data Science & Cloud Computing), Sarala Birla University (2023–2027), based in Ranchi, India.",
+      "**Ravi Ranjan Singh** — B.Tech CSE (Data Science & Cloud Computing), Sarala Birla University (Aug 2023–Aug 2027), Ranchi, India.",
       "",
-      "- **Experience:** PravRaha (AI SaaS Intern), BSNL LTD (Telecom Apprentice), Cognifyz Technologies (Data Science Intern), 19 Jh BN NCC (NCC-CMAS Lead Developer)",
-      "- **Core Stack:** React 19, TypeScript, Node.js, Express, Python, SQL/MongoDB/Supabase, Docker, AWS/GCP, Cisco IOS",
+      "- **Internships & Part-Time:** PravRaha (Full Stack AI SaaS Intern, Phoenix AZ Remote), BSNL LTD (Telecom, Ranchi), Cognifyz Technologies (Data Science Intern, Nagpur Remote)",
+      "- **Leadership & Service:** NCC Under Officer (19 Jh BN, Aug 2024–Present; NCC-CMAS architect), SBU Student Volunteer Lead (626-member community, Jun 2024–Present), NCC Sergeant JD (Best Cadet 2019 & NCC Scholarship), Swachh Bharat Abhiyan Volunteer Lead",
+      "- **Education:** Sarala Birla University (B.Tech CSE) · L. A. Garden High School (Science, 2021–2023) · Army Public School (2011–2021)",
       "- **Credentials:** 9 verified AWS & Cisco credentials",
       "- Use **Download Resume PDF** in the Experience section or email `raviranjansingh601520@gmail.com`.",
     ].join("\n");
