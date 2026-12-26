@@ -135,6 +135,13 @@ export default function AiChatPanel({
     typeof window !== "undefined" ? readStoredBool("ravios_voice_autosend", true) : true
   );
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoiceUri, setSelectedVoiceUri] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem("ravios_voice_uri") || "";
+    } catch {
+      return "";
+    }
+  });
   const [activeSpeechId, setActiveSpeechId] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState("");
@@ -155,10 +162,13 @@ export default function AiChatPanel({
   const speechSupported = useMemo(() => isSpeechRecognitionAvailable(), []);
   const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
 
-  const activeVoice = useMemo(
-    () => pickPreferredVoice(voices, voiceLang),
-    [voices, voiceLang]
-  );
+  const activeVoice = useMemo(() => {
+    if (selectedVoiceUri) {
+      const explicit = voices.find((v) => v.voiceURI === selectedVoiceUri);
+      if (explicit) return explicit;
+    }
+    return pickPreferredVoice(voices, voiceLang);
+  }, [voices, voiceLang, selectedVoiceUri]);
 
   // Load browser TTS voices asynchronously (required in Chrome/Edge)
   useEffect(() => {
@@ -272,13 +282,14 @@ export default function AiChatPanel({
       }
 
       stopListening();
+      const synth = window.speechSynthesis;
+      const needsCancelDelay = synth.speaking || synth.pending;
       stopSpeech();
 
       const chunks = chunkTextForSpeech(rawText, 175);
       if (chunks.length === 0) return;
 
       const session = speechSessionRef.current;
-      const synth = window.speechSynthesis;
 
       setSpeechError(null);
       setVoiceNotice(null);
@@ -288,9 +299,12 @@ export default function AiChatPanel({
         if (session !== speechSessionRef.current) return;
         const available = synth.getVoices();
         if (available.length > 0 && voices.length === 0) setVoices(available);
-        const chosen = pickPreferredVoice(available.length > 0 ? available : voices, voiceLang);
+        const pool = available.length > 0 ? available : voices;
+        const chosen =
+          (selectedVoiceUri ? pool.find((v) => v.voiceURI === selectedVoiceUri) : undefined) ||
+          pickPreferredVoice(pool, voiceLang);
 
-        if (available.length === 0) {
+        if (pool.length === 0) {
           setActiveSpeechId(null);
           setSpeechError("No system voices found in this browser. Check OS speech settings or try Edge/Chrome.");
           return;
@@ -301,10 +315,14 @@ export default function AiChatPanel({
         }
 
         let index = 0;
+        let sawStart = false;
         const speakNext = () => {
           if (session !== speechSessionRef.current) return;
           if (index >= chunks.length) {
             setActiveSpeechId(null);
+            if (id === "voice-test" && sawStart && chosen) {
+              setVoiceNotice(`Voice test played via ${chosen.name}.`);
+            }
             return;
           }
           const utterance = new SpeechSynthesisUtterance(chunks[index]!);
@@ -314,6 +332,10 @@ export default function AiChatPanel({
           utterance.pitch = 1.0;
           utterance.volume = 1.0;
 
+          utterance.onstart = () => {
+            sawStart = true;
+          };
+
           utterance.onend = () => {
             if (session !== speechSessionRef.current) return;
             index += 1;
@@ -321,6 +343,13 @@ export default function AiChatPanel({
               speakDelayTimerRef.current = setTimeout(speakNext, 60);
             } else {
               setActiveSpeechId(null);
+              if (id === "voice-test" && chosen) {
+                setVoiceNotice(
+                  sawStart
+                    ? `Voice test played via ${chosen.name}.`
+                    : `Voice command sent to ${chosen.name}. If silent, check system volume/output device.`
+                );
+              }
             }
           };
 
@@ -329,8 +358,8 @@ export default function AiChatPanel({
             const msg = formatTtsError(ev.error);
             if (msg) {
               setSpeechError(msg);
-              setActiveSpeechId(null);
-              return;
+            } else if (id === "voice-test") {
+              setVoiceNotice(`Playback stopped (${ev.error}). Click Test again.`);
             }
             setActiveSpeechId(null);
           };
@@ -347,10 +376,15 @@ export default function AiChatPanel({
         speakNext();
       };
 
-      // Crucial 80ms gap prevents Chromium from canceling the brand-new utterance
-      speakDelayTimerRef.current = setTimeout(startQueue, 80);
+      // Run synchronously inside the user click gesture when idle so browsers preserve autoplay activation.
+      // Only wait 80ms after cancel() to dodge Chromium's silent-drop bug when interrupting active speech.
+      if (needsCancelDelay) {
+        speakDelayTimerRef.current = setTimeout(startQueue, 80);
+      } else {
+        startQueue();
+      }
     },
-    [activeSpeechId, stopListening, stopSpeech, ttsSupported, voiceLang, voices]
+    [activeSpeechId, selectedVoiceUri, stopListening, stopSpeech, ttsSupported, voiceLang, voices]
   );
 
   // Auto-speak completed assistant replies when voice output is ON or the prompt came via microphone
@@ -682,35 +716,67 @@ export default function AiChatPanel({
                       </div>
                     </div>
 
-                    {/* Active voice diagnostic + 1-click Test Voice */}
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
-                      <div className="min-w-0 font-mono text-[9.5px] leading-snug">
-                        <span className="block truncate text-slate-200">
-                          {activeVoice ? activeVoice.name : "No TTS voice detected"}
-                        </span>
-                        <span className="block text-slate-400">
-                          {activeVoice
-                            ? `${activeVoice.lang} · ${activeVoice.localService ? "Local OS" : "Network"} (${voices.length} installed)`
-                            : ttsSupported
-                            ? "Try Chrome/Edge or enable OS speech packs"
-                            : "Speech synthesis unsupported"}
-                        </span>
+                    {/* Active voice diagnostic + picker + 1-click Test Voice */}
+                    <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0 font-mono text-[9.5px] leading-snug">
+                          <span className="block truncate text-slate-200">
+                            {activeVoice ? activeVoice.name : "No TTS voice detected"}
+                          </span>
+                          <span className="block text-slate-400">
+                            {activeVoice
+                              ? `${activeVoice.lang} · ${activeVoice.localService ? "Local OS" : "Network"} (${voices.length} installed)`
+                              : ttsSupported
+                              ? "Try Chrome/Edge or enable OS speech packs"
+                              : "Speech synthesis unsupported"}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => speakText("voice-test", VOICE_TEST_PHRASES[voiceLang])}
+                          className="inline-flex min-h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-sky-200/35 bg-sky-200/15 px-2.5 py-1 font-mono text-[10px] font-semibold text-sky-100 transition hover:bg-sky-200/25"
+                        >
+                          {activeSpeechId === "voice-test" ? (
+                            <>
+                              <Square className="h-2.5 w-2.5 fill-current" /> Stop
+                            </>
+                          ) : (
+                            <>
+                              <Play className="h-2.5 w-2.5 fill-current" /> Test
+                            </>
+                          )}
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => speakText("voice-test", VOICE_TEST_PHRASES[voiceLang])}
-                        className="inline-flex min-h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-sky-200/35 bg-sky-200/15 px-2.5 py-1 font-mono text-[10px] font-semibold text-sky-100 transition hover:bg-sky-200/25"
-                      >
-                        {activeSpeechId === "voice-test" ? (
-                          <>
-                            <Square className="h-2.5 w-2.5 fill-current" /> Stop
-                          </>
-                        ) : (
-                          <>
-                            <Play className="h-2.5 w-2.5 fill-current" /> Test
-                          </>
-                        )}
-                      </button>
+                      {voices.length > 1 && (
+                        <select
+                          aria-label="Choose speaking voice"
+                          value={selectedVoiceUri}
+                          onChange={(e) => {
+                            const nextUri = e.target.value;
+                            setSelectedVoiceUri(nextUri);
+                            try {
+                              window.localStorage.setItem("ravios_voice_uri", nextUri);
+                            } catch {
+                              // Ignore storage errors
+                            }
+                            if (activeSpeechId) stopSpeech();
+                          }}
+                          className="min-h-[32px] w-full rounded-lg border border-white/12 bg-[#04070d] px-2 font-mono text-[10px] text-slate-200 focus:border-sky-200 focus:outline-none focus-visible:outline-none"
+                        >
+                          <option value="">Auto ({voiceLang} best match)</option>
+                          {voices.map((v) => (
+                            <option key={v.voiceURI} value={v.voiceURI}>
+                              {v.name} ({v.lang}{v.localService ? " · Local" : ""})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      {voiceNotice && !speechError && (
+                        <p className="font-mono text-[9px] text-sky-200">{voiceNotice}</p>
+                      )}
+                      {speechError && (
+                        <p role="alert" className="font-mono text-[9px] text-rose-200">{speechError}</p>
+                      )}
                     </div>
 
                     <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
