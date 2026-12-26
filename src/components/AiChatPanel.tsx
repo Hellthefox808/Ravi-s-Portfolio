@@ -5,6 +5,7 @@ import {
   Copy,
   Download,
   Mic,
+  MicOff,
   Pin,
   PinOff,
   RotateCcw,
@@ -12,6 +13,7 @@ import {
   Send,
   Settings,
   Sparkles,
+  Square,
   Trash2,
   Volume2,
   VolumeX,
@@ -19,6 +21,13 @@ import {
 } from "lucide-react";
 import { AI_CHAT_SUGGESTIONS, SOCIAL_LINKS } from "../constants";
 import type { Message } from "../types";
+import {
+  chunkTextForSpeech,
+  formatSpeechError,
+  pickPreferredVoice,
+  VOICE_LANG_OPTIONS,
+  type VoiceLang,
+} from "../utils/voiceEngine";
 import MarkdownContent from "./MarkdownContent";
 
 interface AiChatPanelProps {
@@ -29,9 +38,19 @@ interface AiChatPanelProps {
   isAiTyping: boolean;
   aiChatHistory: Message[];
   handleSendMessage: (e?: React.FormEvent, customPrompt?: string) => void;
+  handleStopGeneration: () => void;
   handleClearChat: () => void;
   isThinkingEnabled: boolean;
   setIsThinkingEnabled: (enabled: boolean) => void;
+}
+
+interface SpeechRecognitionResultEvent {
+  resultIndex: number;
+  results: ArrayLike<{
+    isFinal: boolean;
+    length: number;
+    [index: number]: { transcript: string };
+  }>;
 }
 
 interface SpeechRecognitionInstance {
@@ -43,19 +62,30 @@ interface SpeechRecognitionInstance {
   abort: () => void;
   onstart: (() => void) | null;
   onend: (() => void) | null;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onresult: ((event: SpeechRecognitionResultEvent) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
 }
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
 
-function cleanTextForSpeech(text: string): string {
-  return text
-    .replace(/```[\s\S]*?```/g, " code snippet ")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/[*_#>\[\]()]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+type PipelineStatus = "checking" | "live" | "offline" | "unreachable";
+
+function readStoredVoiceLang(): VoiceLang {
+  try {
+    const val = window.localStorage.getItem("ravios_voice_lang");
+    if (val === "en-IN" || val === "hi-IN" || val === "en-US") return val;
+  } catch {
+    // Ignore storage access errors in private mode
+  }
+  return "en-IN";
+}
+
+function readStoredAutoSend(): boolean {
+  try {
+    return window.localStorage.getItem("ravios_voice_autosend") === "1";
+  } catch {
+    return false;
+  }
 }
 
 export default function AiChatPanel({
@@ -66,6 +96,7 @@ export default function AiChatPanel({
   isAiTyping,
   aiChatHistory,
   handleSendMessage,
+  handleStopGeneration,
   handleClearChat,
   isThinkingEnabled,
   setIsThinkingEnabled,
@@ -73,6 +104,9 @@ export default function AiChatPanel({
   const endRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const speechSessionRef = useRef(0);
+  const latestFinalRef = useRef("");
+  const lastSpokenRef = useRef<string>("");
 
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -80,11 +114,57 @@ export default function AiChatPanel({
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isVoiceEnabled, setIsVoiceEnabled] = useState(false);
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>(() =>
+    typeof window !== "undefined" ? readStoredVoiceLang() : "en-IN"
+  );
+  const [autoSendVoice, setAutoSendVoice] = useState<boolean>(() =>
+    typeof window !== "undefined" ? readStoredAutoSend() : false
+  );
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [activeSpeechId, setActiveSpeechId] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
+  const [interimTranscript, setInterimTranscript] = useState("");
   const [speechError, setSpeechError] = useState<string | null>(null);
+  const [pipelineStatus, setPipelineStatus] = useState<PipelineStatus>("checking");
 
-  const lastSpokenRef = useRef<string>("");
+  const speechSupported =
+    typeof window !== "undefined" &&
+    Boolean(
+      (window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition ||
+        (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
+    );
+
+  // Load browser TTS voices asynchronously (required in Chrome/Edge)
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    const syncVoices = () => setVoices(synth.getVoices());
+    syncVoices();
+    synth.addEventListener?.("voiceschanged", syncVoices);
+    return () => synth.removeEventListener?.("voiceschanged", syncVoices);
+  }, []);
+
+  // Probe live backend AI status once per chat panel open
+  useEffect(() => {
+    if (!isAiOpen) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    setPipelineStatus("checking");
+    fetch("/api/health", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((data: { aiConfigured?: boolean }) => {
+        setPipelineStatus(data.aiConfigured ? "live" : "offline");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPipelineStatus("unreachable");
+      })
+      .finally(() => clearTimeout(timer));
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [isAiOpen]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -92,6 +172,7 @@ export default function AiChatPanel({
 
   useEffect(() => {
     return () => {
+      speechSessionRef.current += 1;
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
@@ -100,10 +181,27 @@ export default function AiChatPanel({
     };
   }, []);
 
+  const stopSpeech = useCallback(() => {
+    speechSessionRef.current += 1;
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setActiveSpeechId(null);
+  }, []);
+
+  const stopListening = useCallback(() => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // Ignore already-stopped recognition instance
+    }
+    setIsListening(false);
+    setInterimTranscript("");
+  }, []);
+
   useEffect(() => {
     if (!isAiOpen) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
+      stopListening();
       return;
     }
     const onKeyDown = (e: KeyboardEvent) => {
@@ -111,81 +209,177 @@ export default function AiChatPanel({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isAiOpen, setIsAiOpen]);
+  }, [isAiOpen, setIsAiOpen, stopListening]);
 
-  const stopSpeech = useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-    setActiveSpeechId(null);
-  }, []);
-
+  // Chunked TTS player to avoid Chrome's ~15s/200-char utterance freeze bug
   const speakMessage = useCallback(
     (msg: Message) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        setSpeechError("Text-to-speech is not supported in this browser.");
+        return;
+      }
       if (activeSpeechId === msg.id) {
         stopSpeech();
         return;
       }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(cleanTextForSpeech(msg.content));
-      utterance.rate = 0.96;
-      utterance.onend = () => setActiveSpeechId(null);
-      utterance.onerror = () => setActiveSpeechId(null);
+
+      // Half-duplex echo prevention: ensure mic is off before speaking
+      stopListening();
+      stopSpeech();
+
+      const chunks = chunkTextForSpeech(msg.content, 175);
+      if (chunks.length === 0) return;
+
+      const session = speechSessionRef.current;
+      const synth = window.speechSynthesis;
+      const availableVoices = voices.length > 0 ? voices : synth.getVoices();
+      const chosenVoice = pickPreferredVoice(availableVoices, voiceLang);
+
+      setSpeechError(null);
       setActiveSpeechId(msg.id);
-      window.speechSynthesis.speak(utterance);
+
+      let index = 0;
+      const speakNext = () => {
+        if (session !== speechSessionRef.current) return;
+        if (index >= chunks.length) {
+          setActiveSpeechId(null);
+          return;
+        }
+        const utterance = new SpeechSynthesisUtterance(chunks[index]!);
+        utterance.lang = chosenVoice?.lang || voiceLang;
+        if (chosenVoice) utterance.voice = chosenVoice;
+        utterance.rate = voiceLang === "hi-IN" ? 0.96 : 1.0;
+
+        utterance.onend = () => {
+          if (session !== speechSessionRef.current) return;
+          index += 1;
+          speakNext();
+        };
+        utterance.onerror = (ev) => {
+          if (session !== speechSessionRef.current) return;
+          if (ev.error === "canceled" || ev.error === "interrupted") {
+            setActiveSpeechId(null);
+            return;
+          }
+          index += 1;
+          speakNext();
+        };
+
+        synth.speak(utterance);
+      };
+
+      speakNext();
     },
-    [activeSpeechId, stopSpeech]
+    [activeSpeechId, stopListening, stopSpeech, voiceLang, voices]
   );
 
+  // Auto-speak only new completed assistant replies (skip initial welcome & never speak while mic active)
   useEffect(() => {
-    if (!isVoiceEnabled || isAiTyping || aiChatHistory.length === 0) return;
+    if (!isVoiceEnabled || isAiTyping || isListening || aiChatHistory.length <= 1) return;
     const latest = aiChatHistory[aiChatHistory.length - 1];
-    if (latest && latest.role === "assistant" && latest.content && lastSpokenRef.current !== latest.id) {
+    if (latest && latest.role === "assistant" && latest.content && !latest.error && lastSpokenRef.current !== latest.id) {
       lastSpokenRef.current = latest.id;
       speakMessage(latest);
     }
-  }, [aiChatHistory, isAiTyping, isVoiceEnabled, speakMessage]);
+  }, [aiChatHistory, isAiTyping, isListening, isVoiceEnabled, speakMessage]);
+
+  const handleVoiceLangChange = (nextLang: VoiceLang) => {
+    setVoiceLang(nextLang);
+    try {
+      window.localStorage.setItem("ravios_voice_lang", nextLang);
+    } catch {
+      // Ignore storage write errors
+    }
+    if (isListening) stopListening();
+    if (activeSpeechId) stopSpeech();
+  };
+
+  const handleAutoSendToggle = () => {
+    setAutoSendVoice((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("ravios_voice_autosend", next ? "1" : "0");
+      } catch {
+        // Ignore storage write errors
+      }
+      return next;
+    });
+  };
 
   const toggleListening = () => {
     if (isListening) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
+      stopListening();
       return;
     }
+
     const win = window as unknown as {
       SpeechRecognition?: SpeechRecognitionCtor;
       webkitSpeechRecognition?: SpeechRecognitionCtor;
     };
     const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!Ctor) {
-      setSpeechError("Voice input is not supported in this browser.");
+      setSpeechError("Voice input is not supported in this browser. Try Chrome or Edge.");
       return;
     }
+
+    // Echo prevention: halt TTS before starting the microphone
+    stopSpeech();
+    latestFinalRef.current = "";
+    setInterimTranscript("");
+
     try {
       const rec = new Ctor();
       rec.continuous = false;
-      rec.interimResults = false;
-      rec.lang = "en-US";
+      rec.interimResults = true;
+      rec.lang = voiceLang;
+
       rec.onstart = () => {
         setIsListening(true);
         setSpeechError(null);
       };
+
       rec.onresult = (event) => {
-        const transcript = event.results[0]?.[0]?.transcript;
-        if (transcript) setAiInput(transcript);
-      };
-      rec.onerror = (event) => {
-        if (event.error !== "no-speech") {
-          setSpeechError(`Mic error: ${event.error}`);
+        let finalText = "";
+        let interimText = "";
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          const text = result?.[0]?.transcript ?? "";
+          if (result?.isFinal) {
+            finalText += text;
+          } else {
+            interimText += text;
+          }
         }
-        setIsListening(false);
+        if (finalText.trim()) {
+          latestFinalRef.current = `${latestFinalRef.current} ${finalText}`.trim();
+          setAiInput(latestFinalRef.current);
+          setInterimTranscript("");
+        } else {
+          setInterimTranscript(interimText.trim());
+        }
       };
-      rec.onend = () => setIsListening(false);
+
+      rec.onerror = (event) => {
+        const friendly = formatSpeechError(event.error);
+        if (friendly) setSpeechError(friendly);
+        setIsListening(false);
+        setInterimTranscript("");
+      };
+
+      rec.onend = () => {
+        setIsListening(false);
+        setInterimTranscript("");
+        const spoken = latestFinalRef.current.trim();
+        latestFinalRef.current = "";
+        if (spoken && autoSendVoice && !isAiTyping) {
+          handleSendMessage(undefined, spoken);
+        }
+      };
+
       recognitionRef.current = rec;
       rec.start();
     } catch {
-      setSpeechError("Unable to access microphone.");
+      setSpeechError("Unable to access microphone. Check browser permissions.");
       setIsListening(false);
     }
   };
@@ -221,6 +415,15 @@ export default function AiChatPanel({
     return aiChatHistory.filter((m) => m.content.toLowerCase().includes(q));
   }, [aiChatHistory, searchQuery]);
 
+  const statusMeta =
+    pipelineStatus === "live"
+      ? { dot: "bg-emerald-400", label: "Live Gemini AI" }
+      : pipelineStatus === "offline"
+      ? { dot: "bg-sky-300", label: "Offline Knowledge Base" }
+      : pipelineStatus === "unreachable"
+      ? { dot: "bg-amber-400", label: "Reconnecting..." }
+      : { dot: "bg-slate-400", label: "Checking status..." };
+
   return (
     <div className="fixed right-4 bottom-4 z-40 flex flex-col items-end sm:right-6 sm:bottom-6 print:hidden">
       <AnimatePresence>
@@ -231,16 +434,16 @@ export default function AiChatPanel({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 16 }}
             transition={{ type: "spring", stiffness: 360, damping: 30 }}
-            className="mb-3 flex h-[min(520px,calc(100vh-110px))] w-[calc(100vw-32px)] max-w-[390px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#060c18]/96 shadow-2xl backdrop-blur-xl"
+            className="card-specular mb-3 flex h-[min(560px,calc(100vh-110px))] w-[calc(100vw-32px)] max-w-[404px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#060c18]/96 shadow-2xl backdrop-blur-xl"
           >
-            {/* Header */}
+            {/* Header with truthful live/offline pipeline status */}
             <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#081020] px-4 py-3">
               <div className="flex items-center gap-2.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                <span className={`h-2.5 w-2.5 rounded-full ${statusMeta.dot}`} aria-hidden="true" />
                 <div>
                   <h3 className="font-mono text-xs font-bold text-white">Ravi AI</h3>
-                  <p className="font-mono text-[9px] uppercase tracking-wider text-slate-400">
-                    {isAiTyping ? "Responding..." : "Portfolio Assistant"}
+                  <p className="font-mono text-[9.5px] uppercase tracking-wider text-slate-300/80">
+                    {isAiTyping ? "Responding..." : isListening ? `Listening (${voiceLang})...` : statusMeta.label}
                   </p>
                 </div>
               </div>
@@ -251,11 +454,11 @@ export default function AiChatPanel({
                   onClick={() => setIsThinkingEnabled(!isThinkingEnabled)}
                   aria-pressed={isThinkingEnabled}
                   aria-label="Toggle deeper reasoning mode"
-                  title="Deeper reasoning mode (uses Pro model when available)"
+                  title="Deeper reasoning mode (uses Pro model when Gemini key is active)"
                   className={`cursor-pointer rounded-lg border p-1.5 transition ${
                     isThinkingEnabled
                       ? "border-sky-200/40 bg-sky-200/15 text-sky-100"
-                      : "border-transparent text-slate-400 hover:bg-white/10 hover:text-white"
+                      : "border-transparent text-slate-300 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
@@ -265,14 +468,20 @@ export default function AiChatPanel({
                   onClick={() => {
                     const next = !isVoiceEnabled;
                     setIsVoiceEnabled(next);
-                    if (!next) stopSpeech();
+                    if (!next) {
+                      stopSpeech();
+                    } else {
+                      const lastMsg = aiChatHistory[aiChatHistory.length - 1];
+                      if (lastMsg) lastSpokenRef.current = lastMsg.id;
+                    }
                   }}
                   aria-pressed={isVoiceEnabled}
-                  aria-label={isVoiceEnabled ? "Disable voice output" : "Enable voice output"}
+                  aria-label={isVoiceEnabled ? "Disable auto voice output" : "Enable auto voice output"}
+                  title={isVoiceEnabled ? "Auto-read replies: ON" : "Auto-read replies: OFF"}
                   className={`cursor-pointer rounded-lg border p-1.5 transition ${
                     isVoiceEnabled
                       ? "border-sky-200/40 bg-sky-200/15 text-sky-100"
-                      : "border-transparent text-slate-400 hover:bg-white/10 hover:text-white"
+                      : "border-transparent text-slate-300 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   {isVoiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
@@ -281,8 +490,11 @@ export default function AiChatPanel({
                   type="button"
                   onClick={() => setShowSettings((v) => !v)}
                   aria-expanded={showSettings}
-                  aria-label="Toggle chat tools"
-                  className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                  aria-label="Toggle chat and voice settings"
+                  title="Voice language & chat tools"
+                  className={`cursor-pointer rounded-lg p-1.5 transition ${
+                    showSettings ? "bg-white/15 text-white" : "text-slate-300 hover:bg-white/10 hover:text-white"
+                  }`}
                 >
                   <Settings className="h-3.5 w-3.5" />
                 </button>
@@ -290,27 +502,59 @@ export default function AiChatPanel({
                   type="button"
                   onClick={() => setIsAiOpen(false)}
                   aria-label="Close chat"
-                  className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                  className="cursor-pointer rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            {/* Collapsible tools bar */}
+            {/* Collapsible voice & tools bar */}
             {showSettings && (
-              <div className="space-y-2.5 border-b border-white/10 bg-[#050a14] p-3">
+              <div className="space-y-3 border-b border-white/10 bg-[#050a14] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-slate-300">Voice Language</span>
+                  <div className="flex gap-1">
+                    {VOICE_LANG_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleVoiceLangChange(opt.id)}
+                        title={opt.hint}
+                        className={`cursor-pointer rounded-lg border px-2 py-1 font-mono text-[10px] font-semibold transition ${
+                          voiceLang === opt.id
+                            ? "border-white bg-white text-[#04070d]"
+                            : "border-white/10 bg-white/5 text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 font-mono text-[10px] text-slate-200">
+                  <span>Auto-send after speaking</span>
+                  <input
+                    type="checkbox"
+                    checked={autoSendVoice}
+                    onChange={handleAutoSendToggle}
+                    className="h-3.5 w-3.5 accent-sky-300"
+                  />
+                </label>
+
                 <div className="relative">
-                  <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                  <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search conversation..."
                     aria-label="Search chat messages"
-                    className="w-full rounded-lg border border-white/10 bg-[#0a1324] py-1.5 pl-8 pr-2 font-mono text-[11px] text-white placeholder-slate-500 focus:border-sky-200/40 focus:outline-none"
+                    className="w-full rounded-lg border border-white/10 bg-[#0a1324] py-1.5 pl-8 pr-2 font-mono text-[11px] text-white placeholder-slate-400 focus:border-sky-200/40 focus:outline-none"
                   />
                 </div>
+
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -323,7 +567,10 @@ export default function AiChatPanel({
                     type="button"
                     onClick={() => {
                       stopSpeech();
+                      stopListening();
+                      lastSpokenRef.current = "";
                       setPinnedIds([]);
+                      setSpeechError(null);
                       handleClearChat();
                     }}
                     className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-rose-400/25 bg-rose-500/10 py-1.5 font-mono text-[10px] text-rose-200 hover:bg-rose-500/20"
@@ -334,10 +581,26 @@ export default function AiChatPanel({
               </div>
             )}
 
+            {/* Active speech status strip */}
+            {activeSpeechId && (
+              <div className="flex items-center justify-between border-b border-sky-200/20 bg-sky-200/10 px-3 py-1.5 font-mono text-[10px] text-sky-100">
+                <span className="flex items-center gap-1.5">
+                  <Volume2 className="h-3 w-3 animate-pulse" /> Speaking ({voiceLang})...
+                </span>
+                <button
+                  type="button"
+                  onClick={stopSpeech}
+                  className="cursor-pointer rounded border border-sky-200/30 bg-white/10 px-2 py-0.5 text-[9.5px] font-semibold text-white hover:bg-white/20"
+                >
+                  Stop
+                </button>
+              </div>
+            )}
+
             {/* Messages */}
             <div className="flex-1 space-y-3 overflow-y-auto p-4">
               {filteredMessages.length === 0 ? (
-                <p className="py-8 text-center font-mono text-xs text-slate-500">No messages match your search.</p>
+                <p className="py-8 text-center font-mono text-xs text-slate-400">No messages match your search.</p>
               ) : (
                 filteredMessages.map((msg) => {
                   const pinned = pinnedIds.includes(msg.id);
@@ -356,7 +619,7 @@ export default function AiChatPanel({
                         ) : msg.content ? (
                           <MarkdownContent content={msg.content} />
                         ) : (
-                          <span className="font-mono text-[11px] text-slate-400">Thinking...</span>
+                          <span className="font-mono text-[11px] text-slate-300">Thinking...</span>
                         )}
 
                         {msg.fallback && (
@@ -376,17 +639,22 @@ export default function AiChatPanel({
                         )}
                       </div>
 
-                      <div className="mt-1 flex items-center gap-1.5 px-1 font-mono text-[9px] text-slate-500">
+                      <div className="mt-1 flex items-center gap-1.5 px-1 font-mono text-[9px] text-slate-400">
                         <span>{msg.timestamp}</span>
                         {!isUser && msg.content && (
                           <>
                             <button
                               type="button"
                               onClick={() => speakMessage(msg)}
-                              aria-label="Read message aloud"
-                              className="cursor-pointer hover:text-white"
+                              aria-label={activeSpeechId === msg.id ? "Stop reading message" : "Read message aloud"}
+                              title={activeSpeechId === msg.id ? "Stop speaking" : "Read aloud"}
+                              className="cursor-pointer rounded p-0.5 hover:text-white"
                             >
-                              {activeSpeechId === msg.id ? <Volume2 className="h-3 w-3 text-sky-200" /> : <VolumeX className="h-3 w-3" />}
+                              {activeSpeechId === msg.id ? (
+                                <Volume2 className="h-3 w-3 text-sky-200" />
+                              ) : (
+                                <VolumeX className="h-3 w-3" />
+                              )}
                             </button>
                             <button
                               type="button"
@@ -396,7 +664,8 @@ export default function AiChatPanel({
                                 )
                               }
                               aria-label={pinned ? "Unpin message" : "Pin message"}
-                              className="cursor-pointer hover:text-white"
+                              title={pinned ? "Unpin" : "Pin"}
+                              className="cursor-pointer rounded p-0.5 hover:text-white"
                             >
                               {pinned ? <Pin className="h-3 w-3 text-sky-200" /> : <PinOff className="h-3 w-3" />}
                             </button>
@@ -404,7 +673,8 @@ export default function AiChatPanel({
                               type="button"
                               onClick={() => void handleCopy(msg.id, msg.content)}
                               aria-label="Copy message"
-                              className="cursor-pointer hover:text-white"
+                              title="Copy"
+                              className="cursor-pointer rounded p-0.5 hover:text-white"
                             >
                               {copiedId === msg.id ? <Check className="h-3 w-3 text-emerald-300" /> : <Copy className="h-3 w-3" />}
                             </button>
@@ -433,9 +703,26 @@ export default function AiChatPanel({
               ))}
             </div>
 
+            {interimTranscript && (
+              <div className="border-t border-sky-200/20 bg-sky-200/10 px-3 py-1.5 font-mono text-[10px] italic text-sky-100">
+                Hearing: “{interimTranscript}”
+              </div>
+            )}
+
             {speechError && (
-              <div className="border-t border-white/10 bg-rose-500/10 px-3 py-1.5 font-mono text-[10px] text-rose-200">
-                {speechError}
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-2 border-t border-white/10 bg-rose-500/10 px-3 py-1.5 font-mono text-[10px] text-rose-200"
+              >
+                <span>{speechError}</span>
+                <button
+                  type="button"
+                  onClick={() => setSpeechError(null)}
+                  aria-label="Dismiss voice error"
+                  className="cursor-pointer rounded p-0.5 hover:bg-white/10"
+                >
+                  <X className="h-3 w-3" />
+                </button>
               </div>
             )}
 
@@ -446,30 +733,50 @@ export default function AiChatPanel({
                 value={aiInput}
                 onChange={(e) => setAiInput(e.target.value)}
                 maxLength={1500}
-                placeholder={isListening ? "Listening..." : "Ask about projects, skills, or resume..."}
+                placeholder={isListening ? `Listening (${voiceLang})...` : "Ask about projects, experience, or resume..."}
                 aria-label="Message Ravi AI"
-                className="flex-1 rounded-xl border border-white/15 bg-[#04070d] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-sky-200 focus:outline-none"
+                className="min-h-[40px] flex-1 rounded-xl border border-white/15 bg-[#04070d] px-3 py-2 text-xs text-white placeholder-slate-400 focus:border-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-200/20"
               />
               <button
                 type="button"
                 onClick={toggleListening}
-                aria-label={isListening ? "Stop voice input" : "Start voice input"}
-                className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition ${
+                disabled={!speechSupported && !isListening}
+                title={
+                  speechSupported
+                    ? isListening
+                      ? "Stop listening"
+                      : `Speak (${voiceLang})`
+                    : "Voice input requires Chrome or Edge"
+                }
+                aria-label={isListening ? "Stop voice input" : `Start voice input (${voiceLang})`}
+                className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 ${
                   isListening
-                    ? "border-rose-400/50 bg-rose-500/20 text-rose-200"
-                    : "border-white/15 bg-white/5 text-slate-300 hover:text-white"
+                    ? "animate-pulse border-rose-400/60 bg-rose-500/25 text-rose-100"
+                    : "border-white/15 bg-white/5 text-slate-200 hover:text-white"
                 }`}
               >
-                <Mic className="h-4 w-4" />
+                {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
               </button>
-              <button
-                type="submit"
-                disabled={isAiTyping || !aiInput.trim()}
-                aria-label="Send message"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white text-[#04070d] transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <Send className="h-4 w-4" />
-              </button>
+              {isAiTyping ? (
+                <button
+                  type="button"
+                  onClick={handleStopGeneration}
+                  aria-label="Stop generating"
+                  title="Stop response"
+                  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-rose-500 text-white transition hover:bg-rose-400"
+                >
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!aiInput.trim()}
+                  aria-label="Send message"
+                  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white text-[#04070d] transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Send className="h-4 w-4" />
+                </button>
+              )}
             </form>
           </motion.section>
         )}
@@ -481,7 +788,7 @@ export default function AiChatPanel({
         onClick={() => setIsAiOpen(!isAiOpen)}
         aria-expanded={isAiOpen}
         aria-label={isAiOpen ? "Close Ravi AI assistant" : "Open Ravi AI assistant"}
-        className="group flex cursor-pointer items-center gap-3 rounded-full border border-white/15 bg-[#081020]/95 p-1.5 pr-4 shadow-2xl backdrop-blur-xl transition hover:border-sky-200/45"
+        className="card-specular group flex cursor-pointer items-center gap-3 rounded-full border border-white/15 bg-[#081020]/95 p-1.5 pr-4 shadow-2xl backdrop-blur-xl transition hover:border-sky-200/45"
       >
         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/20 bg-[#04070d]">
           {avatarFailed ? (
@@ -497,14 +804,18 @@ export default function AiChatPanel({
               className="h-full w-full object-cover"
             />
           )}
-          <span className="absolute right-0.5 bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#081020] bg-emerald-400" />
+          <span
+            className={`absolute right-0.5 bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#081020] ${
+              isListening ? "animate-pulse bg-rose-400" : statusMeta.dot === "bg-emerald-400" ? "bg-emerald-400" : "bg-sky-300"
+            }`}
+          />
         </div>
         <div className="text-left leading-tight">
           <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-white">
             Ask Ravi AI
           </span>
-          <span className="block font-mono text-[9px] text-slate-400">
-            {isAiTyping ? "Thinking..." : isListening ? "Listening..." : "Online"}
+          <span className="block font-mono text-[9px] text-slate-300/85">
+            {isAiTyping ? "Responding..." : isListening ? "Listening..." : activeSpeechId ? "Speaking..." : "Online"}
           </span>
         </div>
       </button>

@@ -48,6 +48,7 @@ export default function App() {
   const isScrollingRef = useRef(false);
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const chatAbortRef = useRef<AbortController | null>(null);
+  const userStoppedRef = useRef(false);
 
   const [systemTime, setSystemTime] = useState("");
   const [isAiOpen, setIsAiOpen] = useState(false);
@@ -126,9 +127,16 @@ export default function App() {
   }, []);
 
   const handleClearChat = useCallback(() => {
+    userStoppedRef.current = true;
     chatAbortRef.current?.abort();
     setIsAiTyping(false);
     setAiChatHistory([createWelcomeMessage()]);
+  }, []);
+
+  const handleStopGeneration = useCallback(() => {
+    userStoppedRef.current = true;
+    chatAbortRef.current?.abort();
+    setIsAiTyping(false);
   }, []);
 
   const handleSendMessage = useCallback(
@@ -161,6 +169,7 @@ export default function App() {
       setAiChatHistory((prev) => [...prev, userMsg, assistantPlaceholder]);
 
       chatAbortRef.current?.abort();
+      userStoppedRef.current = false;
       const controller = new AbortController();
       chatAbortRef.current = controller;
       const timeoutId = setTimeout(() => controller.abort(), 30000);
@@ -245,6 +254,17 @@ export default function App() {
           throw new Error("Empty response received.");
         }
       } catch (err) {
+        if (userStoppedRef.current && err instanceof DOMException && err.name === "AbortError") {
+          setAiChatHistory((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? { ...m, content: accumulated || "Response stopped." }
+                : m
+            )
+          );
+          return;
+        }
+
         const message =
           err instanceof DOMException && err.name === "AbortError"
             ? "Request timed out. Your message is preserved—please retry."
@@ -253,7 +273,7 @@ export default function App() {
             : "Connection failed. Please retry.";
 
         if (!customPrompt) {
-          setAiInput(draftBackup);
+          setAiInput((current) => (current.trim() ? current : draftBackup));
         }
 
         setAiChatHistory((prev) =>
@@ -271,6 +291,7 @@ export default function App() {
       } finally {
         clearTimeout(timeoutId);
         if (chatAbortRef.current === controller) {
+          userStoppedRef.current = false;
           setIsAiTyping(false);
         }
       }
@@ -381,6 +402,7 @@ export default function App() {
           isAiTyping={isAiTyping}
           aiChatHistory={aiChatHistory}
           handleSendMessage={(e, custom) => void handleSendMessage(e, custom)}
+          handleStopGeneration={handleStopGeneration}
           handleClearChat={handleClearChat}
           isThinkingEnabled={isThinkingEnabled}
           setIsThinkingEnabled={setIsThinkingEnabled}

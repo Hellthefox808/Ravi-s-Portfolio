@@ -181,6 +181,34 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: s
   });
 }
 
+export function sanitizeChatHistory(
+  history: ChatMessageInput[],
+  maxTurns = 20
+): Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> {
+  const normalized: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
+  for (const msg of history) {
+    if (!msg || typeof msg.content !== "string") continue;
+    const text = msg.content.trim().slice(0, 1200);
+    if (!text) continue;
+    const role: "user" | "model" = msg.role === "user" ? "user" : "model";
+    const prev = normalized[normalized.length - 1];
+    if (prev && prev.role === role) {
+      prev.parts[0]!.text = `${prev.parts[0]!.text}\n${text}`.slice(0, 1800);
+    } else {
+      normalized.push({ role, parts: [{ text }] });
+    }
+  }
+  // Gemini requires multi-turn history to start with a "user" message
+  while (normalized.length > 0 && normalized[0]!.role !== "user") {
+    normalized.shift();
+  }
+  // Also trim trailing unpaired user turn before adding the current user prompt
+  while (normalized.length > 0 && normalized[normalized.length - 1]!.role === "user") {
+    normalized.pop();
+  }
+  return normalized.slice(-maxTurns);
+}
+
 export function getMockResponse(msg: string): string {
   const query = msg.toLowerCase();
 
@@ -253,7 +281,35 @@ export function getMockResponse(msg: string): string {
       "- **Real Estate Valuation Engine:** FRED macroeconomic indicators combined with LightGBM/XGBoost regression",
     ].join("\n");
   }
-  if (query.includes("summary") || query.includes("resume") || query.includes("background") || query.includes("hire")) {
+  if (query.includes("education") || query.includes("college") || query.includes("school") || query.includes("university") || query.includes("degree") || query.includes("padhai")) {
+    return [
+      "Ravi's verified academic background:",
+      "",
+      "- **B.Tech CSE (Data Science & Cloud Computing):** Sarala Birla University, Ranchi (`Aug 2023 – Aug 2027`)",
+      "- **Higher Secondary (Science):** L. A. Garden High School (`Apr 2021 – Apr 2023`)",
+      "- **Secondary School:** Army Public School, Ranchi (`Apr 2011 – Apr 2021`)",
+    ].join("\n");
+  }
+  if (query.includes("volunteer") || query.includes("swachh") || query.includes("sbu") || query.includes("award") || query.includes("best cadet") || query.includes("honor") || query.includes("scholarship")) {
+    return [
+      "Ravi's volunteering, community operations, and honors:",
+      "",
+      "- **Student Volunteer Lead — SBU (`Jun 2024 – Present`):** Administers the **Volunteers, SBU** community (**626 members**), event briefings, and event-day operations",
+      "- **Swachh Bharat Abhiyan (`Oct 2018 – Present`):** Community Outreach & Volunteer Lead for cleanliness, sanitation, and Shramdaan drives",
+      "- **Honors:** **Best Cadet Award (Sep 2019)**, **NCC Scholarship (2019)** with newspaper coverage, **2nd in Battalion Shooting** & TSC shooting",
+    ].join("\n");
+  }
+  if (query.includes("contact") || query.includes("email") || query.includes("reach") || query.includes("linkedin") || query.includes("sampark")) {
+    return [
+      "You can reach **Ravi Ranjan Singh** directly:",
+      "",
+      "- **Email:** `raviranjansingh601520@gmail.com`",
+      "- **LinkedIn:** https://www.linkedin.com/in/ravi-ranjan-singh-0808ii",
+      "- **GitHub:** https://github.com/Hellthefox808",
+      "- Or use the **Contact** form at the bottom of the portfolio (your draft is always preserved if offline).",
+    ].join("\n");
+  }
+  if (query.includes("experience") || query.includes("intern") || query.includes("work") || query.includes("role") || query.includes("summary") || query.includes("resume") || query.includes("background") || query.includes("hire") || query.includes("batao")) {
     return [
       "**Ravi Ranjan Singh** — B.Tech CSE (Data Science & Cloud Computing), Sarala Birla University (Aug 2023–Aug 2027), Ranchi, India.",
       "",
@@ -539,10 +595,7 @@ app.post("/api/chat", aiRateLimit, async (req: Request, res: Response): Promise<
 
     const enableThinking = Boolean(body.enableThinking);
     const wantsStream = body.stream === true;
-    const formattedHistory = messages.slice(0, -1).map((msg) => ({
-      role: msg.role === "user" ? "user" : "model",
-      parts: [{ text: typeof msg.content === "string" ? msg.content.slice(0, 1000) : "" }],
-    }));
+    const formattedHistory = sanitizeChatHistory(messages.slice(0, -1));
 
     const aiClient = createAiClient();
 

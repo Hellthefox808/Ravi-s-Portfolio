@@ -14,8 +14,14 @@ import {
   escapeHtml,
   getMockResponse,
   getMockSpec,
+  sanitizeChatHistory,
   validateContactPayload,
 } from "../server/core.js";
+import {
+  chunkTextForSpeech,
+  cleanTextForSpeech,
+  formatSpeechError,
+} from "../src/utils/voiceEngine.ts";
 
 test("getCategoryColors returns restrained navy/white styling tokens", () => {
   assert.ok(getCategoryColors("AI").border.includes("sky-300"));
@@ -69,7 +75,44 @@ test("mock responses and spec templates stay accurate and grounded", () => {
   assert.ok(getMockResponse("Explain ShiVi AI").includes("Ol Chiki"));
   assert.ok(getMockResponse("What is NCC-CMAS?").includes("19 Jharkhand Battalion NCC"));
   assert.ok(getMockResponse("Review Cisco certs").includes("SDSI"));
+  assert.ok(getMockResponse("Ravi ki education batao").includes("L. A. Garden High School"));
+  assert.ok(getMockResponse("Tell me about Swachh Bharat volunteering").includes("626 members"));
+  assert.ok(getMockResponse("How do I contact Ravi?").includes("raviranjansingh601520@gmail.com"));
   assert.ok(getMockSpec("Demo App", "Expert", "A resilient offline queue.").includes("Demo App"));
+});
+
+test("sanitizeChatHistory strips leading model turns and merges consecutive roles", () => {
+  const cleaned = sanitizeChatHistory([
+    { role: "assistant", content: "Welcome to RaviOS." },
+    { role: "user", content: "Hello" },
+    { role: "user", content: "Explain ShiVi" },
+    { role: "model", content: "ShiVi is an offline platform." },
+    { role: "user", content: "Trailing turn to drop" },
+  ]);
+  assert.equal(cleaned.length, 2);
+  assert.equal(cleaned[0]?.role, "user");
+  assert.ok(cleaned[0]?.parts[0]?.text.includes("Explain ShiVi"));
+  assert.equal(cleaned[1]?.role, "model");
+});
+
+test("voice helpers strip URLs/Markdown and chunk long text below Chrome limit", () => {
+  const raw =
+    "**ShiVi** — offline platform. See https://github.com/Hellthefox808/ShiVi for details. " +
+    "Sentence two provides additional architecture notes with local SQLite outbox sync queues. " +
+    "Sentence three covers idempotent peer mesh synchronization under intermittent emergency bandwidth. " +
+    "Sentence four wraps up verification and safety controls clearly.";
+  const cleaned = cleanTextForSpeech(raw);
+  assert.ok(!cleaned.includes("https://"));
+  assert.ok(!cleaned.includes("**"));
+
+  const chunks = chunkTextForSpeech(raw, 175);
+  assert.ok(chunks.length >= 2);
+  for (const chunk of chunks) {
+    assert.ok(chunk.length <= 175, `Chunk exceeded 175 chars: ${chunk.length}`);
+  }
+
+  assert.equal(formatSpeechError("no-speech"), null);
+  assert.ok((formatSpeechError("not-allowed") ?? "").includes("Microphone permission"));
 });
 
 test("portfolio data invariants stay truthful and derived", () => {
