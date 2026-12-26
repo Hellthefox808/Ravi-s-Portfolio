@@ -7,7 +7,7 @@ process.env.NODE_ENV = "test";
 delete process.env.GEMINI_API_KEY;
 delete process.env.CONTACT_WEBHOOK_URL;
 
-const { app, ipLimits, sweepIpLimits } = await import("../server/core.ts");
+const { app, ipLimits, sweepIpLimits } = await import("../server/core.js");
 
 test("sweepIpLimits removes expired entries and keeps active entries", () => {
   const now = 1_000_000;

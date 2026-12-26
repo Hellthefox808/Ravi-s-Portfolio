@@ -1,6 +1,6 @@
 import express from "express";
 import path from "path";
-import { app, PORT } from "./server/core.ts";
+import { app, PORT } from "./server/core.js";
 
 async function startServer(): Promise<void> {
   const isProduction = process.env.NODE_ENV === "production" || import.meta.url.includes("/dist/");
@@ -70,4 +70,4 @@ export {
   getMockSpec,
   validateContactPayload,
   SYSTEM_INSTRUCTION,
-} from "./server/core.ts";
+} from "./server/core.js";
