@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   MessageSquare,
   Moon,
+  Search,
   SlidersHorizontal,
   Sun,
   Terminal,
@@ -102,6 +103,7 @@ export default function ProjectsTab({
   onAskAi,
 }: ProjectsTabProps) {
   const [copied, setCopied] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [layoutMode, setLayoutMode] = useState<"carousel" | "grid">("grid");
   const [cardThemeMode, setCardThemeMode] = useState<"dark" | "light">("dark");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -112,9 +114,18 @@ export default function ProjectsTab({
   const currentProjects = projectsViewMode === "deployed" ? PROJECTS_DATA : BLUEPRINT_PROJECTS;
   const categories = projectsViewMode === "deployed" ? CORE_CATEGORIES : BLUEPRINT_CATEGORIES;
 
-  const filteredProjects = currentProjects.filter(
-    (p) => selectedProjCategory === "ALL" || p.category === selectedProjCategory
-  );
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredProjects = currentProjects.filter((p) => {
+    const catOk = selectedProjCategory === "ALL" || p.category === selectedProjCategory;
+    if (!catOk) return false;
+    if (!normalizedQuery) return true;
+    return (
+      p.title.toLowerCase().includes(normalizedQuery) ||
+      p.description.toLowerCase().includes(normalizedQuery) ||
+      p.category.toLowerCase().includes(normalizedQuery) ||
+      p.techStack.some((t) => t.toLowerCase().includes(normalizedQuery))
+    );
+  });
 
   const scrollToCard = useCallback((index: number) => {
     if (!carouselRef.current) return;
@@ -126,7 +137,7 @@ export default function ProjectsTab({
   useEffect(() => {
     setActiveIndex(0);
     carouselRef.current?.scrollTo({ left: 0, behavior: "smooth" });
-  }, [selectedProjCategory, projectsViewMode]);
+  }, [selectedProjCategory, projectsViewMode, normalizedQuery]);
 
   useEffect(() => {
     if (!selectedProject) return;
@@ -161,10 +172,10 @@ export default function ProjectsTab({
         <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-200">
           Selected Work
         </span>
-        <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
+        <h2 className="font-display text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl md:text-5xl">
           Project Universe
         </h2>
-        <p className="max-w-2xl text-sm leading-relaxed text-slate-400">
+        <p className="max-w-2xl text-[15px] leading-[1.6] text-slate-300/85">
           Applied AI applications, offline-first platforms, full-stack management systems, telecom
           models, and security architecture blueprints built and cataloged by Ravi Ranjan Singh.
         </p>
@@ -235,17 +246,45 @@ export default function ProjectsTab({
         </div>
       </div>
 
-      {/* Category pills */}
-      <div className="flex flex-wrap gap-2">
+      {/* Live search + match counter */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:max-w-md">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search projects, stacks, or domains..."
+            aria-label="Search projects"
+            className="min-h-[42px] w-full rounded-xl border border-white/12 bg-[#070d19]/90 py-2 pr-9 pl-10 text-xs text-white placeholder-slate-400 transition focus:border-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-200/25"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+        <span className="font-mono text-[11px] text-slate-300/80 tabular-nums">
+          Showing {filteredProjects.length} of {currentProjects.length}
+        </span>
+      </div>
+
+      {/* Category pills (single horizontal row on mobile to reduce vertical clutter) */}
+      <div className="scrollbar-none -mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {categories.map((cat) => (
           <button
             key={cat}
             type="button"
             onClick={() => setSelectedProjCategory(cat)}
-            className={`cursor-pointer rounded-full border px-3 py-1.5 font-mono text-[11px] transition ${
+            className={`min-h-[34px] shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 font-mono text-[11px] transition ${
               selectedProjCategory === cat
                 ? "border-white bg-white font-semibold text-[#04070d]"
-                : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white"
+                : "border-white/12 bg-white/[0.03] text-slate-300 hover:border-white/30 hover:text-white"
             }`}
           >
             {cat}
@@ -255,13 +294,16 @@ export default function ProjectsTab({
 
       {filteredProjects.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-[#070d19]/60 p-12 text-center">
-          <p className="font-mono text-xs text-slate-400">No projects match this filter.</p>
+          <p className="font-mono text-xs text-slate-300">No projects match your current search or filter.</p>
           <button
             type="button"
-            onClick={() => setSelectedProjCategory("ALL")}
-            className="mt-4 cursor-pointer rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white hover:bg-white/10"
+            onClick={() => {
+              setSelectedProjCategory("ALL");
+              setSearchQuery("");
+            }}
+            className="mt-4 min-h-[38px] cursor-pointer rounded-lg border border-white/15 px-4 py-1.5 text-xs font-medium text-white hover:bg-white/10"
           >
-            Reset filter
+            Reset filters
           </button>
         </div>
       ) : layoutMode === "carousel" ? (

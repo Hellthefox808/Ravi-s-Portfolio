@@ -9,7 +9,14 @@ interface TimelineTabProps {
 
 export default function TimelineTab({ onAskAi }: TimelineTabProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [roleFilter, setRoleFilter] = useState<"all" | "engineering" | "leadership">("all");
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const visibleRoles = EXPERIENCE_DATA.filter((exp) => {
+    if (roleFilter === "all") return true;
+    const isLeadership = exp.employmentType === "Leadership";
+    return roleFilter === "leadership" ? isLeadership : !isLeadership;
+  });
 
   useEffect(() => {
     return () => {
@@ -37,10 +44,10 @@ export default function TimelineTab({ onAskAi }: TimelineTabProps) {
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-200">
             Journey &amp; Resume
           </span>
-          <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
+          <h2 className="font-display text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl md:text-5xl">
             Experience &amp; Timeline
           </h2>
-          <p className="max-w-2xl text-sm leading-relaxed text-slate-400">
+          <p className="max-w-2xl text-[15px] leading-[1.6] text-slate-300/85">
             Verified LinkedIn career track spanning software, telecom, and data science roles,
             NCC leadership (Under Officer &amp; Sergeant), SBU event operations, and community service.
           </p>
@@ -131,8 +138,38 @@ export default function TimelineTab({ onAskAi }: TimelineTabProps) {
             </div>
 
             <div className="space-y-4">
-              {EXPERIENCE_DATA.map((exp) => (
-                <article key={exp.id} className="space-y-3 rounded-2xl border border-white/10 bg-[#070d19]/85 p-5">
+              {/* Role filter chips for faster recruiter scanning */}
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    { id: "all", label: `All Roles (${EXPERIENCE_DATA.length})` },
+                    {
+                      id: "engineering",
+                      label: `Engineering (${EXPERIENCE_DATA.filter((e) => e.employmentType !== "Leadership").length})`,
+                    },
+                    {
+                      id: "leadership",
+                      label: `Leadership (${EXPERIENCE_DATA.filter((e) => e.employmentType === "Leadership").length})`,
+                    },
+                  ] as const
+                ).map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setRoleFilter(chip.id)}
+                    className={`min-h-[34px] cursor-pointer rounded-full border px-3.5 py-1.5 font-mono text-[11px] transition ${
+                      roleFilter === chip.id
+                        ? "border-white bg-white font-semibold text-[#04070d]"
+                        : "border-white/12 bg-white/[0.03] text-slate-300 hover:border-white/30 hover:text-white"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+
+              {visibleRoles.map((exp) => (
+                <article key={exp.id} className="card-specular space-y-3 rounded-2xl border border-white/[0.09] bg-[#070d19]/90 p-5 transition hover:border-sky-200/30">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <h4 className="font-display text-base font-bold text-white">{exp.role}</h4>
@@ -181,6 +218,12 @@ export default function TimelineTab({ onAskAi }: TimelineTabProps) {
                       </span>
                     ))}
                   </div>
+
+                  {exp.lessons && (
+                    <p className="border-l border-sky-200/30 pl-3 text-[11.5px] italic leading-relaxed text-slate-300/80">
+                      Takeaway: {exp.lessons}
+                    </p>
+                  )}
 
                   {exp.codeSnippet && (
                     <details className="rounded-xl border border-white/10 bg-[#04070d]/80">

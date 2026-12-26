@@ -32,11 +32,13 @@ const NAV_ITEMS: Array<{ id: ActiveTab; label: string; icon: React.ComponentType
 
 export default function HeaderNav({ activeTab, setActiveTab, systemTime }: HeaderNavProps) {
   const [sectionProgress, setSectionProgress] = useState(0);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
 
   useEffect(() => {
     const updateProgress = () => {
+      setIsScrolled(window.scrollY > 20);
       const el = document.getElementById(`${activeTab}-section`);
       if (!el) {
         setSectionProgress(0);
@@ -78,7 +80,11 @@ export default function HeaderNav({ activeTab, setActiveTab, systemTime }: Heade
       initial={{ y: -24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed top-0 left-0 right-0 z-30 border-b border-white/10 bg-[#050914]/82 backdrop-blur-xl"
+      className={`fixed top-0 left-0 right-0 z-30 border-b backdrop-blur-xl transition-colors duration-200 ${
+        isScrolled
+          ? "border-white/12 bg-[#050914]/90 shadow-[0_8px_30px_-20px_rgba(0,0,0,0.9)]"
+          : "border-white/[0.06] bg-[#050914]/72"
+      }`}
     >
       {/* Active section reading progress hairline */}
       <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-[1.5px] bg-white/5">
@@ -129,7 +135,7 @@ export default function HeaderNav({ activeTab, setActiveTab, systemTime }: Heade
                   type="button"
                   onClick={() => handleSelect(item.id)}
                   aria-current={isActive ? "page" : undefined}
-                  className={`relative isolate flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`relative isolate flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-medium tracking-[-0.01em] transition-colors ${
                     isActive ? "font-semibold text-[#04070d]" : "text-slate-300 hover:text-white"
                   }`}
                 >

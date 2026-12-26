@@ -105,22 +105,22 @@ export default function CertificatesSection() {
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-200">
             Verified Credentials
           </span>
-          <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
+          <h2 className="font-display text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl md:text-5xl">
             Certifications
           </h2>
-          <p className="max-w-2xl text-sm leading-relaxed text-slate-400">
+          <p className="max-w-2xl text-[15px] leading-[1.6] text-slate-300/85">
             {CERTIFICATIONS_DATA.length} technical credentials from AWS, Cisco Networking Academy,
             and Python Institute with recorded credential IDs.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 rounded-xl border border-white/10 bg-[#070d19]/85 p-1">
+        <div className="scrollbar-none flex flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-white/10 bg-[#070d19]/85 p-1 md:flex-wrap md:overflow-visible">
           {categories.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`cursor-pointer rounded-lg px-2.5 py-1.5 font-mono text-[10px] font-semibold transition ${
+              className={`min-h-[34px] shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 font-mono text-[10px] font-semibold transition ${
                 selectedCategory === cat ? "bg-white text-[#04070d]" : "text-slate-300 hover:text-white"
               }`}
             >
@@ -143,7 +143,7 @@ export default function CertificatesSection() {
                 setSelectedCert(cert);
               }
             }}
-            className="group flex h-[200px] cursor-pointer flex-col justify-between rounded-2xl border border-white/10 bg-[#070d19]/85 p-5 transition hover:border-sky-200/40"
+            className="card-specular group flex min-h-[206px] cursor-pointer flex-col justify-between rounded-2xl border border-white/[0.09] bg-[#070d19]/90 p-5 transition hover:border-sky-200/40"
           >
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
@@ -165,12 +165,12 @@ export default function CertificatesSection() {
                 <h3 className="line-clamp-2 font-display text-sm font-bold leading-snug text-white">
                   {cert.title}
                 </h3>
-                <p className="mt-1 font-mono text-[11px] text-slate-400">{cert.issuer}</p>
+                <p className="mt-1 font-mono text-[11px] text-slate-300/85">{cert.issuer}</p>
               </div>
             </div>
 
             <div className="flex items-center justify-between border-t border-white/10 pt-3 font-mono text-[10px]">
-              <span className="flex items-center gap-1 text-slate-400">
+              <span className="flex items-center gap-1 text-slate-300/80">
                 <Calendar className="h-3.5 w-3.5" /> {cert.year}
               </span>
               <span className="flex items-center gap-0.5 text-sky-200 group-hover:text-white">

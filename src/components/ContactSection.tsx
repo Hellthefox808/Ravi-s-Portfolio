@@ -26,6 +26,7 @@ export default function ContactSection() {
     text: string;
   } | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [invalidField, setInvalidField] = useState<"name" | "email" | "subject" | "message" | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -54,21 +55,26 @@ export default function ContactSection() {
     const message = form.message.trim();
 
     if (name.length < 2) {
+      setInvalidField("name");
       setStatusMessage({ kind: "error", text: "Please enter your name (at least 2 characters)." });
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      setInvalidField("email");
       setStatusMessage({ kind: "error", text: "Please enter a valid email address." });
       return;
     }
     if (subject.length < 3) {
+      setInvalidField("subject");
       setStatusMessage({ kind: "error", text: "Please include a brief subject (at least 3 characters)." });
       return;
     }
     if (message.length < 10) {
+      setInvalidField("message");
       setStatusMessage({ kind: "error", text: "Please write a message of at least 10 characters." });
       return;
     }
+    setInvalidField(null);
 
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -152,18 +158,18 @@ export default function ContactSection() {
         <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-200">
           Get in Touch
         </span>
-        <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+        <h2 className="font-display text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl">
           Let’s Build Something Reliable
         </h2>
-        <p className="text-sm leading-relaxed text-slate-400">
+        <p className="text-[15px] leading-[1.6] text-slate-300/85">
           Open to software engineering internships, applied AI collaborations, cloud/networking
           discussions, and full-time roles starting 2027.
         </p>
 
         <div className="space-y-3 pt-2">
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#070d19]/80 p-4">
+          <div className="card-specular flex items-center justify-between gap-3 rounded-2xl border border-white/[0.09] bg-[#070d19]/85 p-4">
             <div className="min-w-0">
-              <span className="block font-mono text-[10px] uppercase tracking-wider text-slate-400">Direct Email</span>
+              <span className="block font-mono text-[10px] uppercase tracking-wider text-slate-300/80">Direct Email</span>
               <a href={SOCIAL_LINKS.email} className="break-all font-mono text-xs text-white hover:text-sky-200">
                 {CONTACT_EMAIL}
               </a>
@@ -171,8 +177,8 @@ export default function ContactSection() {
             <button
               type="button"
               onClick={() => void handleCopyEmail()}
-              aria-label="Copy email"
-              className="shrink-0 cursor-pointer rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 font-mono text-[10px] text-white hover:bg-white/10"
+              aria-label={copiedEmail ? "Email copied" : "Copy email"}
+              className="flex min-h-[38px] min-w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 font-mono text-[10px] text-white transition hover:bg-white/10"
             >
               {copiedEmail ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
             </button>
@@ -202,7 +208,7 @@ export default function ContactSection() {
       <form
         onSubmit={(e) => void handleSubmit(e)}
         noValidate
-        className="space-y-4 rounded-3xl border border-white/10 bg-[#070d19]/85 p-6 sm:p-8 lg:col-span-7"
+        className="card-specular space-y-4 rounded-3xl border border-white/[0.09] bg-[#070d19]/90 p-6 sm:p-8 lg:col-span-7"
       >
         {/* Honeypot anti-spam field */}
         <div className="hidden" aria-hidden="true">
@@ -227,10 +233,18 @@ export default function ContactSection() {
               type="text"
               required
               maxLength={80}
+              aria-invalid={invalidField === "name"}
               value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, name: e.target.value }));
+                if (invalidField === "name") setInvalidField(null);
+              }}
               placeholder="Your name"
-              className="w-full rounded-xl border border-white/15 bg-[#04070d] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-200 focus:outline-none"
+              className={`min-h-[44px] w-full rounded-xl border bg-[#04070d] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition focus:outline-none focus:ring-2 ${
+                invalidField === "name"
+                  ? "border-rose-400/70 focus:border-rose-300 focus:ring-rose-400/25"
+                  : "border-white/15 focus:border-sky-200 focus:ring-sky-200/25"
+              }`}
             />
           </div>
           <div className="space-y-1.5">
@@ -242,10 +256,18 @@ export default function ContactSection() {
               type="email"
               required
               maxLength={160}
+              aria-invalid={invalidField === "email"}
               value={form.email}
-              onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, email: e.target.value }));
+                if (invalidField === "email") setInvalidField(null);
+              }}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-white/15 bg-[#04070d] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-200 focus:outline-none"
+              className={`min-h-[44px] w-full rounded-xl border bg-[#04070d] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition focus:outline-none focus:ring-2 ${
+                invalidField === "email"
+                  ? "border-rose-400/70 focus:border-rose-300 focus:ring-rose-400/25"
+                  : "border-white/15 focus:border-sky-200 focus:ring-sky-200/25"
+              }`}
             />
           </div>
         </div>
@@ -259,32 +281,53 @@ export default function ContactSection() {
             type="text"
             required
             maxLength={120}
+            aria-invalid={invalidField === "subject"}
             value={form.subject}
-            onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
+            onChange={(e) => {
+              setForm((f) => ({ ...f, subject: e.target.value }));
+              if (invalidField === "subject") setInvalidField(null);
+            }}
             placeholder="Internship opportunity / project inquiry"
-            className="w-full rounded-xl border border-white/15 bg-[#04070d] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-200 focus:outline-none"
+            className={`min-h-[44px] w-full rounded-xl border bg-[#04070d] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition focus:outline-none focus:ring-2 ${
+              invalidField === "subject"
+                ? "border-rose-400/70 focus:border-rose-300 focus:ring-rose-400/25"
+                : "border-white/15 focus:border-sky-200 focus:ring-sky-200/25"
+            }`}
           />
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="contact-message" className="font-mono text-[11px] uppercase tracking-wider text-slate-300">
-            Message
-          </label>
+          <div className="flex items-center justify-between">
+            <label htmlFor="contact-message" className="font-mono text-[11px] uppercase tracking-wider text-slate-300">
+              Message
+            </label>
+            <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+              {form.message.length} / 2,500
+            </span>
+          </div>
           <textarea
             id="contact-message"
             required
             rows={4}
             maxLength={2500}
+            aria-invalid={invalidField === "message"}
             value={form.message}
-            onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
+            onChange={(e) => {
+              setForm((f) => ({ ...f, message: e.target.value }));
+              if (invalidField === "message") setInvalidField(null);
+            }}
             placeholder="Share a quick note about the role, project, or question..."
-            className="w-full resize-y rounded-xl border border-white/15 bg-[#04070d] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-200 focus:outline-none"
+            className={`w-full resize-y rounded-xl border bg-[#04070d] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition focus:outline-none focus:ring-2 ${
+              invalidField === "message"
+                ? "border-rose-400/70 focus:border-rose-300 focus:ring-rose-400/25"
+                : "border-white/15 focus:border-sky-200 focus:ring-sky-200/25"
+            }`}
           />
         </div>
 
         {statusMessage && (
           <div
-            role="status"
+            role={statusMessage.kind === "error" ? "alert" : "status"}
             aria-live="polite"
             className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-xs leading-relaxed ${
               statusMessage.kind === "success"
@@ -323,7 +366,7 @@ export default function ContactSection() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-[#04070d] transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-[#04070d] transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
             {isSubmitting ? "Sending..." : "Send Message"}

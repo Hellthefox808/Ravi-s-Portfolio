@@ -83,7 +83,7 @@ export default function ProjectCard({
           ? index % 2 === 0
             ? "border-slate-200 bg-[#f4f7fb] text-[#091224] shadow-xl hover:border-slate-400"
             : "border-slate-200 bg-white text-[#091224] shadow-xl hover:border-slate-400"
-          : "border-white/10 bg-gradient-to-b from-[#0d172c]/90 to-[#050a14]/95 text-slate-100 shadow-2xl hover:border-sky-200/35"
+          : "card-specular border-white/[0.09] bg-gradient-to-b from-[#0d172c]/92 to-[#050a14]/96 text-slate-100 hover:border-sky-200/35"
       } ${
         isCarousel
           ? "h-[430px] w-[280px] min-w-[280px] sm:h-[450px] sm:w-[316px] sm:min-w-[316px]"
@@ -149,7 +149,8 @@ export default function ProjectCard({
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
               aria-label={`View ${project.title} on GitHub`}
-              className="rounded-lg border border-white/15 bg-[#04070d]/85 p-1.5 text-white backdrop-blur-md transition hover:bg-white hover:text-[#04070d]"
+              title="View on GitHub"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-[#04070d]/90 text-white backdrop-blur-md transition hover:bg-white hover:text-[#04070d]"
             >
               <Github className="h-3.5 w-3.5" />
             </a>
@@ -161,7 +162,8 @@ export default function ProjectCard({
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
               aria-label={`Open live demo for ${project.title}`}
-              className="rounded-lg border border-white/15 bg-[#04070d]/85 p-1.5 text-white backdrop-blur-md transition hover:bg-white hover:text-[#04070d]"
+              title="Live demo"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-[#04070d]/90 text-white backdrop-blur-md transition hover:bg-white hover:text-[#04070d]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
@@ -174,7 +176,8 @@ export default function ProjectCard({
                 onCompileSpec(project);
               }}
               aria-label={`Compile technical spec for ${project.title}`}
-              className="cursor-pointer rounded-lg border border-white/15 bg-[#04070d]/85 p-1.5 text-sky-200 backdrop-blur-md transition hover:bg-sky-200 hover:text-[#04070d]"
+              title="Compile spec"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/15 bg-[#04070d]/90 text-sky-200 backdrop-blur-md transition hover:bg-sky-200 hover:text-[#04070d]"
             >
               <Cpu className="h-3.5 w-3.5" />
             </button>
@@ -185,7 +188,7 @@ export default function ProjectCard({
       {/* Description */}
       <p
         className={`mt-2 line-clamp-2 text-xs leading-relaxed ${
-          isLight ? "text-slate-600" : "text-slate-400"
+          isLight ? "text-slate-600" : "text-slate-300/90"
         }`}
       >
         {project.description}

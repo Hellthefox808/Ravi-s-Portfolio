@@ -107,13 +107,13 @@ export default function FooterSection({ onOpenAiChat }: FooterSectionProps) {
             <a
               href={SOCIAL_LINKS.email}
               aria-label="Open mail client"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition hover:border-white/30 hover:text-white"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition hover:border-white/30 hover:text-white"
             >
               <Mail className="h-3.5 w-3.5" />
             </a>
           </div>
 
-          <p className="font-mono text-[10px] text-slate-400">
+          <p className="font-mono text-[10px] text-slate-300/80">
             © {new Date().getFullYear()} {OWNER_NAME}. Built with React, TypeScript, Vite & Express.
           </p>
         </div>

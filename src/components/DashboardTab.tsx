@@ -5,16 +5,20 @@ import {
   Award,
   Briefcase,
   Calendar,
+  Check,
   ChevronRight,
   Code,
+  Copy,
   Cpu,
   Database,
   FileDown,
+  Github,
   Globe,
+  Linkedin,
   MessageSquare,
 } from "lucide-react";
 import { PORTFOLIO_METRICS } from "../data";
-import { SOCIAL_LINKS } from "../constants";
+import { CONTACT_EMAIL, SOCIAL_LINKS } from "../constants";
 import type { ActiveTab } from "../types";
 import TiltCard from "./TiltCard";
 
@@ -25,10 +29,31 @@ interface DashboardTabProps {
 
 export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTabProps) {
   const [hoveredSatellite, setHoveredSatellite] = useState<"skills" | "projects" | "timeline" | null>(null);
+  const [orbitHovered, setOrbitHovered] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const prefersReducedMotion = useReducedMotion();
 
-  const orbitPaused = hoveredSatellite !== null || Boolean(prefersReducedMotion);
+  const orbitPaused = orbitHovered || hoveredSatellite !== null || Boolean(prefersReducedMotion);
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const handleCopyEmail = async () => {
+    if (!navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
+      setCopiedEmail(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedEmail(false), 1800);
+    } catch {
+      setCopiedEmail(false);
+    }
+  };
 
   const handlePrintResume = () => {
     setActiveTab("timeline");
@@ -79,54 +104,87 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
           </TiltCard>
         </div>
 
-        <h1 className="font-display text-4xl font-bold leading-[1.02] tracking-tight text-white sm:text-5xl xl:text-[54px]">
+        <h1 className="font-display text-4xl font-bold leading-[1.03] tracking-[-0.035em] text-white sm:text-5xl xl:text-[56px]">
           Ravi Ranjan
           <span className="block text-sky-200">Singh</span>
         </h1>
 
-        <p className="mt-3 font-mono text-xs uppercase tracking-[0.16em] text-slate-300">
+        <p className="mt-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-slate-300">
           Software Engineering · Applied AI · Cloud Computing
         </p>
 
-        <p className="mt-4 text-sm leading-relaxed text-slate-300">
+        <p className="mt-4 max-w-[46ch] text-[15px] leading-[1.65] text-slate-200/90">
           B.Tech Computer Science student at Sarala Birla University focused on building reliable
           full-stack software, offline-first AI systems, and secure cloud and network architectures.
         </p>
 
-        <p className="mt-3 border-l-2 border-sky-300/40 pl-3.5 text-xs leading-relaxed text-slate-400">
+        <p className="mt-3.5 max-w-[48ch] border-l-2 border-sky-300/45 pl-3.5 text-xs leading-relaxed text-slate-300/85">
           Grounded in Data Structures &amp; Algorithms with hands-on experience across React 19,
           TypeScript, Node.js, Python, Cisco CCNA labs, and BSNL optical telecom infrastructure.
         </p>
 
         {/* Primary calls to action */}
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-6 flex flex-wrap gap-2.5">
           <button
             type="button"
             onClick={() => setIsAiOpen(true)}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-[#04070d] shadow-lg transition hover:bg-slate-200 active:scale-[0.98]"
+            className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl bg-white px-4.5 py-2.5 text-xs font-semibold text-[#04070d] shadow-lg transition hover:bg-slate-200 active:scale-[0.98]"
           >
             <MessageSquare className="h-3.5 w-3.5" /> Ask Ravi AI
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("projects")}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white transition hover:border-sky-300/40 hover:bg-white/[0.1] active:scale-[0.98]"
+            className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs font-semibold text-white transition hover:border-sky-300/45 hover:bg-white/[0.11] active:scale-[0.98]"
           >
             <Code className="h-3.5 w-3.5 text-sky-200" /> View Projects
           </button>
           <button
             type="button"
             onClick={handlePrintResume}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-transparent px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:border-white/25 hover:text-white active:scale-[0.98]"
+            className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-white/12 bg-transparent px-4 py-2.5 text-xs font-medium text-slate-200 transition hover:border-white/30 hover:bg-white/[0.04] hover:text-white active:scale-[0.98]"
           >
             <FileDown className="h-3.5 w-3.5" /> Resume PDF
           </button>
         </div>
+
+        {/* Instant recruiter links */}
+        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-4">
+          <a
+            href={SOCIAL_LINKS.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 font-mono text-[10.5px] text-slate-300 transition hover:border-white/25 hover:text-white"
+          >
+            <Github className="h-3.5 w-3.5" /> GitHub
+          </a>
+          <a
+            href={SOCIAL_LINKS.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 font-mono text-[10.5px] text-slate-300 transition hover:border-white/25 hover:text-white"
+          >
+            <Linkedin className="h-3.5 w-3.5" /> LinkedIn
+          </a>
+          <button
+            type="button"
+            onClick={() => void handleCopyEmail()}
+            aria-label="Copy email address"
+            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 font-mono text-[10.5px] text-slate-300 transition hover:border-white/25 hover:text-white"
+          >
+            {copiedEmail ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+            <span>{copiedEmail ? "Email Copied" : "Copy Email"}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Center column: Responsive 3D-feel orbital constellation */}
+      {/* Center column: Responsive 3D-feel orbital constellation (pauses cleanly on hover anywhere inside ring) */}
       <div className="flex flex-col items-center justify-center py-2 lg:col-span-4 xl:col-span-5">
-        <div className="flex h-[250px] w-full items-center justify-center sm:h-[310px] md:h-[340px]">
+        <div
+          onMouseEnter={() => setOrbitHovered(true)}
+          onMouseLeave={() => setOrbitHovered(false)}
+          className="flex h-[250px] w-full items-center justify-center sm:h-[310px] md:h-[340px]"
+        >
           <div
             className={`relative h-80 w-80 shrink-0 origin-center scale-[0.74] rounded-full sm:scale-90 md:scale-100 ${
               orbitPaused ? "" : "animate-orbit-cw"
@@ -253,7 +311,7 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
         </div>
 
         {/* Status dossier */}
-        <div className="mt-4 min-h-[88px] w-full max-w-sm rounded-2xl border border-white/10 bg-[#070e1c]/80 p-4 text-center backdrop-blur-md">
+        <div className="card-specular mt-4 min-h-[88px] w-full max-w-sm rounded-2xl border border-white/[0.09] bg-[#070e1c]/85 p-4 text-center backdrop-blur-md">
           <AnimatePresence mode="wait">
             <motion.div
               key={hoveredSatellite ?? "default"}
@@ -269,7 +327,7 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
                 {hoveredSatellite === "timeline" && "Experience, Timeline & Resume"}
                 {!hoveredSatellite && "Interactive Portfolio Hub"}
               </p>
-              <p className="text-xs leading-relaxed text-slate-400">
+              <p className="text-xs leading-relaxed text-slate-300/85">
                 {hoveredSatellite === "skills" &&
                   "Explore core engineering proficiencies, radar breakdown, and project blueprint ideas."}
                 {hoveredSatellite === "projects" &&
@@ -277,7 +335,7 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
                 {hoveredSatellite === "timeline" &&
                   "Review 6 verified LinkedIn roles across PravRaha, BSNL, Cognifyz, NCC Under Officer/Sergeant, and SBU Volunteer Lead."}
                 {!hoveredSatellite &&
-                  "Select or hover a satellite node to jump directly to a module—animation pauses on focus or reduced motion."}
+                  "Hover anywhere in the ring or focus a satellite to pause and jump directly to a section."}
               </p>
             </motion.div>
           </AnimatePresence>
@@ -296,10 +354,10 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
               setActiveTab("projects");
             }
           }}
-          className="cursor-pointer rounded-2xl border border-white/10 bg-[#081020]/80 p-5 transition hover:border-sky-200/35"
+          className="card-specular cursor-pointer rounded-2xl border border-white/[0.09] bg-[#081020]/85 p-5 transition hover:border-sky-200/35"
         >
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-300/85">
               Cataloged Projects
             </span>
             <Code className="h-4 w-4 text-sky-200" />
@@ -320,10 +378,10 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
               setActiveTab("skills");
             }
           }}
-          className="cursor-pointer rounded-2xl border border-white/10 bg-[#081020]/80 p-5 transition hover:border-sky-200/35"
+          className="card-specular cursor-pointer rounded-2xl border border-white/[0.09] bg-[#081020]/85 p-5 transition hover:border-sky-200/35"
         >
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-300/85">
               Tools &amp; Frameworks
             </span>
             <Database className="h-4 w-4 text-sky-200" />
@@ -344,10 +402,10 @@ export default function DashboardTab({ setActiveTab, setIsAiOpen }: DashboardTab
               setActiveTab("certificates");
             }
           }}
-          className="cursor-pointer rounded-2xl border border-white/10 bg-[#081020]/80 p-5 transition hover:border-sky-200/35"
+          className="card-specular cursor-pointer rounded-2xl border border-white/[0.09] bg-[#081020]/85 p-5 transition hover:border-sky-200/35"
         >
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-300/85">
               Verified Credentials
             </span>
             <Award className="h-4 w-4 text-sky-200" />

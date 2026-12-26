@@ -5,7 +5,7 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-display: "Space Grotesk", "Inter", sans-serif;
 
-  /* Restrained Navy / Black / White design tokens */
+  /* Restrained Navy / Black / White design tokens (Linear/Vercel elevation model) */
   --color-obsidian: #04070d;
   --color-midnight: #070d19;
   --color-navy-surface: #0b1324;
@@ -15,9 +15,10 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 92px;
+  scroll-padding-top: 96px;
   -webkit-tap-highlight-color: transparent;
   text-rendering: optimizeLegibility;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   background-color: #04070d;
   color: #f1f5f9;
 }
@@ -25,13 +26,28 @@ html {
 body {
   background-color: #04070d;
   overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 /* WCAG 2.2 AA visible keyboard focus indicator */
 :focus-visible {
-  outline: 2px solid #93c5fd;
+  outline: 2px solid #bae6fd;
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 8px;
+}
+
+/* Specular top hairline highlight (Linear / Vercel dark card signature) */
+.card-specular {
+  box-shadow:
+    0 12px 34px -18px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
 }
 
 /* Respect user reduced motion preferences globally */
@@ -155,17 +171,17 @@ body {
 }
 
 .animate-orbit-cw {
-  animation: orbit-clockwise 48s linear infinite;
+  animation: orbit-clockwise 90s linear infinite;
   transform-origin: center center;
 }
 
 .animate-orbit-ccw {
-  animation: orbit-counter-clockwise 48s linear infinite;
+  animation: orbit-counter-clockwise 90s linear infinite;
   transform-origin: center center;
 }
 
 .animate-orbit-ccw-translated {
-  animation: orbit-counter-clockwise-translated 48s linear infinite;
+  animation: orbit-counter-clockwise-translated 90s linear infinite;
   transform-origin: center center;
 }
 
