@@ -21,6 +21,8 @@ import {
   chunkTextForSpeech,
   cleanTextForSpeech,
   formatSpeechError,
+  formatTtsError,
+  pickPreferredVoice,
 } from "../src/utils/voiceEngine.ts";
 
 test("getCategoryColors returns restrained navy/white styling tokens", () => {
@@ -76,6 +78,9 @@ test("mock responses and spec templates stay accurate and grounded", () => {
   assert.ok(getMockResponse("What is NCC-CMAS?").includes("19 Jharkhand Battalion NCC"));
   assert.ok(getMockResponse("Review Cisco certs").includes("SDSI"));
   assert.ok(getMockResponse("Ravi ki education batao").includes("L. A. Garden High School"));
+  assert.ok(getMockResponse("रवि की एजुकेशन बताओ").includes("L. A. Garden High School"));
+  assert.ok(getMockResponse("रवि का अनुभव बताओ").includes("PravRaha"));
+  assert.ok(getMockResponse("शिवी प्रोजेक्ट").includes("disaster response"));
   assert.ok(getMockResponse("Tell me about Swachh Bharat volunteering").includes("626 members"));
   assert.ok(getMockResponse("How do I contact Ravi?").includes("raviranjansingh601520@gmail.com"));
   assert.ok(getMockSpec("Demo App", "Expert", "A resilient offline queue.").includes("Demo App"));
@@ -111,8 +116,22 @@ test("voice helpers strip URLs/Markdown and chunk long text below Chrome limit",
     assert.ok(chunk.length <= 175, `Chunk exceeded 175 chars: ${chunk.length}`);
   }
 
-  assert.equal(formatSpeechError("no-speech"), null);
+  assert.ok((formatSpeechError("no-speech") ?? "").includes("Didn't catch"));
   assert.ok((formatSpeechError("not-allowed") ?? "").includes("Microphone permission"));
+  assert.equal(formatTtsError("interrupted"), null);
+  assert.ok((formatTtsError("network") ?? "").includes("local OS voice"));
+
+  const hindiChunks = chunkTextForSpeech("पहला वाक्य। दूसरा वाक्य। तीसरा वाक्य।", 20);
+  assert.ok(hindiChunks.length >= 2);
+
+  const pickedLocal = pickPreferredVoice(
+    [
+      { name: "Google English India", lang: "en-IN", localService: false },
+      { name: "Microsoft Heera - English (India)", lang: "en-IN", localService: true },
+    ],
+    "en-IN"
+  );
+  assert.equal(pickedLocal?.name, "Microsoft Heera - English (India)");
 });
 
 test("portfolio data invariants stay truthful and derived", () => {

@@ -8,6 +8,7 @@ import {
   MicOff,
   Pin,
   PinOff,
+  Play,
   RotateCcw,
   Search,
   Send,
@@ -24,8 +25,12 @@ import type { Message } from "../types";
 import {
   chunkTextForSpeech,
   formatSpeechError,
+  formatTtsError,
+  isSpeechRecognitionAvailable,
   pickPreferredVoice,
+  unlockSpeechSynthesis,
   VOICE_LANG_OPTIONS,
+  VOICE_TEST_PHRASES,
   type VoiceLang,
 } from "../utils/voiceEngine";
 import MarkdownContent from "./MarkdownContent";
@@ -56,6 +61,7 @@ interface SpeechRecognitionResultEvent {
 interface SpeechRecognitionInstance {
   continuous: boolean;
   interimResults: boolean;
+  maxAlternatives: number;
   lang: string;
   start: () => void;
   stop: () => void;
@@ -75,17 +81,20 @@ function readStoredVoiceLang(): VoiceLang {
     const val = window.localStorage.getItem("ravios_voice_lang");
     if (val === "en-IN" || val === "hi-IN" || val === "en-US") return val;
   } catch {
-    // Ignore storage access errors in private mode
+    // Ignore storage errors
   }
   return "en-IN";
 }
 
-function readStoredAutoSend(): boolean {
+function readStoredBool(key: string, fallback: boolean): boolean {
   try {
-    return window.localStorage.getItem("ravios_voice_autosend") === "1";
+    const val = window.localStorage.getItem(key);
+    if (val === "1") return true;
+    if (val === "0") return false;
   } catch {
-    return false;
+    // Ignore storage errors
   }
+  return fallback;
 }
 
 export default function AiChatPanel({
@@ -104,47 +113,69 @@ export default function AiChatPanel({
   const endRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const speakDelayTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const speechSessionRef = useRef(0);
   const latestFinalRef = useRef("");
+  const latestInterimRef = useRef("");
   const lastSpokenRef = useRef<string>("");
+  const triggeredByVoiceRef = useRef(false);
 
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [isVoiceEnabled, setIsVoiceEnabled] = useState(false);
+  const [isVoiceEnabled, setIsVoiceEnabled] = useState<boolean>(() =>
+    typeof window !== "undefined" ? readStoredBool("ravios_voice_enabled", true) : true
+  );
   const [voiceLang, setVoiceLang] = useState<VoiceLang>(() =>
     typeof window !== "undefined" ? readStoredVoiceLang() : "en-IN"
   );
   const [autoSendVoice, setAutoSendVoice] = useState<boolean>(() =>
-    typeof window !== "undefined" ? readStoredAutoSend() : false
+    typeof window !== "undefined" ? readStoredBool("ravios_voice_autosend", true) : true
   );
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [activeSpeechId, setActiveSpeechId] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState("");
   const [speechError, setSpeechError] = useState<string | null>(null);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [pipelineStatus, setPipelineStatus] = useState<PipelineStatus>("checking");
 
-  const speechSupported =
-    typeof window !== "undefined" &&
-    Boolean(
-      (window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition ||
-        (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
-    );
+  // Always keep latest callbacks/flags in refs for SpeechRecognition async event handlers
+  const autoSendVoiceRef = useRef(autoSendVoice);
+  const isAiTypingRef = useRef(isAiTyping);
+  const handleSendRef = useRef(handleSendMessage);
+  useEffect(() => {
+    autoSendVoiceRef.current = autoSendVoice;
+    isAiTypingRef.current = isAiTyping;
+    handleSendRef.current = handleSendMessage;
+  }, [autoSendVoice, isAiTyping, handleSendMessage]);
+
+  const speechSupported = useMemo(() => isSpeechRecognitionAvailable(), []);
+  const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
+
+  const activeVoice = useMemo(
+    () => pickPreferredVoice(voices, voiceLang),
+    [voices, voiceLang]
+  );
 
   // Load browser TTS voices asynchronously (required in Chrome/Edge)
   useEffect(() => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (!ttsSupported) return;
     const synth = window.speechSynthesis;
     const syncVoices = () => setVoices(synth.getVoices());
     syncVoices();
     synth.addEventListener?.("voiceschanged", syncVoices);
-    return () => synth.removeEventListener?.("voiceschanged", syncVoices);
-  }, []);
+    // Secondary delayed refresh handles Windows SAPI voices loaded lazily
+    const refreshTimer = setTimeout(syncVoices, 600);
+    return () => {
+      clearTimeout(refreshTimer);
+      synth.removeEventListener?.("voiceschanged", syncVoices);
+    };
+  }, [ttsSupported]);
 
-  // Probe live backend AI status once per chat panel open
+  // Probe live backend AI status once per drawer open
   useEffect(() => {
     if (!isAiOpen) return;
     const controller = new AbortController();
@@ -174,6 +205,7 @@ export default function AiChatPanel({
     return () => {
       speechSessionRef.current += 1;
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      if (speakDelayTimerRef.current) clearTimeout(speakDelayTimerRef.current);
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -183,8 +215,15 @@ export default function AiChatPanel({
 
   const stopSpeech = useCallback(() => {
     speechSessionRef.current += 1;
+    if (speakDelayTimerRef.current) {
+      clearTimeout(speakDelayTimerRef.current);
+      speakDelayTimerRef.current = undefined;
+    }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+      const synth = window.speechSynthesis;
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+      }
     }
     setActiveSpeechId(null);
   }, []);
@@ -193,7 +232,7 @@ export default function AiChatPanel({
     try {
       recognitionRef.current?.stop();
     } catch {
-      // Ignore already-stopped recognition instance
+      // Ignore already-stopped instance
     }
     setIsListening(false);
     setInterimTranscript("");
@@ -205,93 +244,162 @@ export default function AiChatPanel({
       return;
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsAiOpen(false);
+      if (e.key === "Escape") {
+        if (showSettings) setShowSettings(false);
+        else setIsAiOpen(false);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isAiOpen, setIsAiOpen, stopListening]);
+  }, [isAiOpen, setIsAiOpen, showSettings, stopListening]);
 
-  // Chunked TTS player to avoid Chrome's ~15s/200-char utterance freeze bug
-  const speakMessage = useCallback(
-    (msg: Message) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-        setSpeechError("Text-to-speech is not supported in this browser.");
+  /**
+   * Reliable chunked TTS playback:
+   * - Delays speak() by 80ms after cancel() to dodge Chromium's silent-drop bug
+   * - Calls synth.resume() before speaking
+   * - Prefers local OS voices over remote network voices
+   * - Splits long responses into <=175-char sentence chunks (English & Hindi danda)
+   */
+  const speakText = useCallback(
+    (id: string, rawText: string) => {
+      if (!ttsSupported) {
+        setSpeechError("Text-to-speech is not supported in this browser. Try Chrome or Edge.");
         return;
       }
-      if (activeSpeechId === msg.id) {
+      if (activeSpeechId === id) {
         stopSpeech();
         return;
       }
 
-      // Half-duplex echo prevention: ensure mic is off before speaking
       stopListening();
       stopSpeech();
 
-      const chunks = chunkTextForSpeech(msg.content, 175);
+      const chunks = chunkTextForSpeech(rawText, 175);
       if (chunks.length === 0) return;
 
       const session = speechSessionRef.current;
       const synth = window.speechSynthesis;
-      const availableVoices = voices.length > 0 ? voices : synth.getVoices();
-      const chosenVoice = pickPreferredVoice(availableVoices, voiceLang);
 
       setSpeechError(null);
-      setActiveSpeechId(msg.id);
+      setVoiceNotice(null);
+      setActiveSpeechId(id);
 
-      let index = 0;
-      const speakNext = () => {
+      const startQueue = () => {
         if (session !== speechSessionRef.current) return;
-        if (index >= chunks.length) {
+        const available = synth.getVoices();
+        if (available.length > 0 && voices.length === 0) setVoices(available);
+        const chosen = pickPreferredVoice(available.length > 0 ? available : voices, voiceLang);
+
+        if (available.length === 0) {
           setActiveSpeechId(null);
+          setSpeechError("No system voices found in this browser. Check OS speech settings or try Edge/Chrome.");
           return;
         }
-        const utterance = new SpeechSynthesisUtterance(chunks[index]!);
-        utterance.lang = chosenVoice?.lang || voiceLang;
-        if (chosenVoice) utterance.voice = chosenVoice;
-        utterance.rate = voiceLang === "hi-IN" ? 0.96 : 1.0;
 
-        utterance.onend = () => {
+        if (synth.paused) {
+          synth.resume();
+        }
+
+        let index = 0;
+        const speakNext = () => {
           if (session !== speechSessionRef.current) return;
-          index += 1;
-          speakNext();
-        };
-        utterance.onerror = (ev) => {
-          if (session !== speechSessionRef.current) return;
-          if (ev.error === "canceled" || ev.error === "interrupted") {
+          if (index >= chunks.length) {
             setActiveSpeechId(null);
             return;
           }
-          index += 1;
-          speakNext();
+          const utterance = new SpeechSynthesisUtterance(chunks[index]!);
+          utterance.lang = chosen?.lang || voiceLang;
+          if (chosen) utterance.voice = chosen;
+          utterance.rate = voiceLang === "hi-IN" ? 0.96 : 1.0;
+          utterance.pitch = 1.0;
+          utterance.volume = 1.0;
+
+          utterance.onend = () => {
+            if (session !== speechSessionRef.current) return;
+            index += 1;
+            if (index < chunks.length) {
+              speakDelayTimerRef.current = setTimeout(speakNext, 60);
+            } else {
+              setActiveSpeechId(null);
+            }
+          };
+
+          utterance.onerror = (ev) => {
+            if (session !== speechSessionRef.current) return;
+            const msg = formatTtsError(ev.error);
+            if (msg) {
+              setSpeechError(msg);
+              setActiveSpeechId(null);
+              return;
+            }
+            setActiveSpeechId(null);
+          };
+
+          try {
+            synth.speak(utterance);
+            if (synth.paused) synth.resume();
+          } catch {
+            setActiveSpeechId(null);
+            setSpeechError("Audio playback failed. Click Listen again to retry.");
+          }
         };
 
-        synth.speak(utterance);
+        speakNext();
       };
 
-      speakNext();
+      // Crucial 80ms gap prevents Chromium from canceling the brand-new utterance
+      speakDelayTimerRef.current = setTimeout(startQueue, 80);
     },
-    [activeSpeechId, stopListening, stopSpeech, voiceLang, voices]
+    [activeSpeechId, stopListening, stopSpeech, ttsSupported, voiceLang, voices]
   );
 
-  // Auto-speak only new completed assistant replies (skip initial welcome & never speak while mic active)
+  // Auto-speak completed assistant replies when voice output is ON or the prompt came via microphone
   useEffect(() => {
-    if (!isVoiceEnabled || isAiTyping || isListening || aiChatHistory.length <= 1) return;
+    if (isAiTyping || isListening || aiChatHistory.length <= 1) return;
     const latest = aiChatHistory[aiChatHistory.length - 1];
-    if (latest && latest.role === "assistant" && latest.content && !latest.error && lastSpokenRef.current !== latest.id) {
-      lastSpokenRef.current = latest.id;
-      speakMessage(latest);
-    }
-  }, [aiChatHistory, isAiTyping, isListening, isVoiceEnabled, speakMessage]);
+    if (!latest || latest.role !== "assistant" || !latest.content || latest.error) return;
+    if (lastSpokenRef.current === latest.id) return;
+
+    const shouldSpeak = isVoiceEnabled || triggeredByVoiceRef.current;
+    if (!shouldSpeak) return;
+
+    lastSpokenRef.current = latest.id;
+    triggeredByVoiceRef.current = false;
+    speakText(latest.id, latest.content);
+  }, [aiChatHistory, isAiTyping, isListening, isVoiceEnabled, speakText]);
+
+  const handleVoiceEnabledToggle = () => {
+    setIsVoiceEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("ravios_voice_enabled", next ? "1" : "0");
+      } catch {
+        // Ignore storage errors
+      }
+      if (!next) {
+        stopSpeech();
+        setVoiceNotice("Auto-speak replies turned off. You can still click Listen on any reply.");
+      } else {
+        unlockSpeechSynthesis();
+        const lastMsg = aiChatHistory[aiChatHistory.length - 1];
+        if (lastMsg) lastSpokenRef.current = lastMsg.id;
+        setVoiceNotice("Auto-speak ON — answers will be read aloud automatically.");
+      }
+      return next;
+    });
+  };
 
   const handleVoiceLangChange = (nextLang: VoiceLang) => {
     setVoiceLang(nextLang);
     try {
       window.localStorage.setItem("ravios_voice_lang", nextLang);
     } catch {
-      // Ignore storage write errors
+      // Ignore storage errors
     }
     if (isListening) stopListening();
     if (activeSpeechId) stopSpeech();
+    setVoiceNotice(null);
+    setSpeechError(null);
   };
 
   const handleAutoSendToggle = () => {
@@ -300,10 +408,21 @@ export default function AiChatPanel({
       try {
         window.localStorage.setItem("ravios_voice_autosend", next ? "1" : "0");
       } catch {
-        // Ignore storage write errors
+        // Ignore storage errors
       }
       return next;
     });
+  };
+
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isVoiceEnabled) unlockSpeechSynthesis();
+    handleSendRef.current(e);
+  };
+
+  const handleQuickPrompt = (chip: string) => {
+    if (isVoiceEnabled) unlockSpeechSynthesis();
+    handleSendRef.current(undefined, chip);
   };
 
   const toggleListening = () => {
@@ -318,19 +437,24 @@ export default function AiChatPanel({
     };
     const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!Ctor) {
-      setSpeechError("Voice input is not supported in this browser. Try Chrome or Edge.");
+      setSpeechError("Voice input requires Chrome or Edge. You can still type and click Listen on replies.");
       return;
     }
 
-    // Echo prevention: halt TTS before starting the microphone
+    // Unlock TTS on this user gesture so the spoken answer plays right after you finish talking
     stopSpeech();
+    unlockSpeechSynthesis();
     latestFinalRef.current = "";
+    latestInterimRef.current = "";
     setInterimTranscript("");
+    setVoiceNotice(null);
+    setSpeechError(null);
 
     try {
       const rec = new Ctor();
       rec.continuous = false;
       rec.interimResults = true;
+      rec.maxAlternatives = 1;
       rec.lang = voiceLang;
 
       rec.onstart = () => {
@@ -341,21 +465,25 @@ export default function AiChatPanel({
       rec.onresult = (event) => {
         let finalText = "";
         let interimText = "";
-        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        for (let i = 0; i < event.results.length; i += 1) {
           const result = event.results[i];
           const text = result?.[0]?.transcript ?? "";
           if (result?.isFinal) {
-            finalText += text;
+            finalText += `${text} `;
           } else {
-            interimText += text;
+            interimText += `${text} `;
           }
         }
-        if (finalText.trim()) {
-          latestFinalRef.current = `${latestFinalRef.current} ${finalText}`.trim();
-          setAiInput(latestFinalRef.current);
-          setInterimTranscript("");
-        } else {
-          setInterimTranscript(interimText.trim());
+        finalText = finalText.trim();
+        interimText = interimText.trim();
+
+        latestFinalRef.current = finalText;
+        latestInterimRef.current = interimText;
+
+        const combined = `${finalText} ${interimText}`.trim();
+        if (combined) {
+          setAiInput(combined);
+          setInterimTranscript(interimText);
         }
       };
 
@@ -369,17 +497,23 @@ export default function AiChatPanel({
       rec.onend = () => {
         setIsListening(false);
         setInterimTranscript("");
-        const spoken = latestFinalRef.current.trim();
+        // Promote interim words if Chrome ended before finalizing the last utterance
+        const spoken = (latestFinalRef.current || latestInterimRef.current).trim();
         latestFinalRef.current = "";
-        if (spoken && autoSendVoice && !isAiTyping) {
-          handleSendMessage(undefined, spoken);
+        latestInterimRef.current = "";
+        if (!spoken) return;
+
+        setAiInput(spoken);
+        triggeredByVoiceRef.current = true;
+        if (autoSendVoiceRef.current && !isAiTypingRef.current) {
+          handleSendRef.current(undefined, spoken);
         }
       };
 
       recognitionRef.current = rec;
       rec.start();
     } catch {
-      setSpeechError("Unable to access microphone. Check browser permissions.");
+      setSpeechError("Unable to start microphone. Check browser mic permissions and try again.");
       setIsListening(false);
     }
   };
@@ -444,7 +578,13 @@ export default function AiChatPanel({
                 <div>
                   <h3 className="font-mono text-xs font-bold text-white">Ravi AI</h3>
                   <p className="font-mono text-[9.5px] uppercase tracking-wider text-slate-300/80">
-                    {isAiTyping ? "Responding..." : isListening ? `Listening (${voiceLang})...` : statusMeta.label}
+                    {isAiTyping
+                      ? "Responding..."
+                      : isListening
+                      ? `Listening (${voiceLang})...`
+                      : activeSpeechId
+                      ? `Speaking (${voiceLang})...`
+                      : statusMeta.label}
                   </p>
                 </div>
               </div>
@@ -466,19 +606,10 @@ export default function AiChatPanel({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const next = !isVoiceEnabled;
-                    setIsVoiceEnabled(next);
-                    if (!next) {
-                      stopSpeech();
-                    } else {
-                      const lastMsg = aiChatHistory[aiChatHistory.length - 1];
-                      if (lastMsg) lastSpokenRef.current = lastMsg.id;
-                    }
-                  }}
+                  onClick={handleVoiceEnabledToggle}
                   aria-pressed={isVoiceEnabled}
                   aria-label={isVoiceEnabled ? "Disable auto voice output" : "Enable auto voice output"}
-                  title={isVoiceEnabled ? "Auto-read replies: ON" : "Auto-read replies: OFF"}
+                  title={isVoiceEnabled ? "Auto-speak replies: ON" : "Auto-speak replies: OFF"}
                   className={`cursor-pointer rounded-lg border p-1.5 transition ${
                     isVoiceEnabled
                       ? "border-sky-200/40 bg-sky-200/15 text-sky-100"
@@ -510,7 +641,7 @@ export default function AiChatPanel({
               </div>
             </div>
 
-            {/* Floating settings overlay (never crushes the messages list) */}
+            {/* Floating settings overlay (never crushes messages) */}
             <AnimatePresence>
               {showSettings && (
                 <>
@@ -551,6 +682,37 @@ export default function AiChatPanel({
                       </div>
                     </div>
 
+                    {/* Active voice diagnostic + 1-click Test Voice */}
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+                      <div className="min-w-0 font-mono text-[9.5px] leading-snug">
+                        <span className="block truncate text-slate-200">
+                          {activeVoice ? activeVoice.name : "No TTS voice detected"}
+                        </span>
+                        <span className="block text-slate-400">
+                          {activeVoice
+                            ? `${activeVoice.lang} · ${activeVoice.localService ? "Local OS" : "Network"} (${voices.length} installed)`
+                            : ttsSupported
+                            ? "Try Chrome/Edge or enable OS speech packs"
+                            : "Speech synthesis unsupported"}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => speakText("voice-test", VOICE_TEST_PHRASES[voiceLang])}
+                        className="inline-flex min-h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-sky-200/35 bg-sky-200/15 px-2.5 py-1 font-mono text-[10px] font-semibold text-sky-100 transition hover:bg-sky-200/25"
+                      >
+                        {activeSpeechId === "voice-test" ? (
+                          <>
+                            <Square className="h-2.5 w-2.5 fill-current" /> Stop
+                          </>
+                        ) : (
+                          <>
+                            <Play className="h-2.5 w-2.5 fill-current" /> Test
+                          </>
+                        )}
+                      </button>
+                    </div>
+
                     <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
                       <span id="autosend-label" className="font-mono text-[10.5px] text-slate-200">
                         Auto-send after speaking
@@ -562,9 +724,7 @@ export default function AiChatPanel({
                         aria-labelledby="autosend-label"
                         onClick={handleAutoSendToggle}
                         className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200/70 ${
-                          autoSendVoice
-                            ? "border-sky-200/70 bg-sky-300"
-                            : "border-white/20 bg-white/10"
+                          autoSendVoice ? "border-sky-200/70 bg-sky-300" : "border-white/20 bg-white/10"
                         }`}
                       >
                         <span
@@ -604,8 +764,10 @@ export default function AiChatPanel({
                           stopSpeech();
                           stopListening();
                           lastSpokenRef.current = "";
+                          triggeredByVoiceRef.current = false;
                           setPinnedIds([]);
                           setSpeechError(null);
+                          setVoiceNotice(null);
                           setShowSettings(false);
                           handleClearChat();
                         }}
@@ -623,7 +785,8 @@ export default function AiChatPanel({
             {activeSpeechId && (
               <div className="flex items-center justify-between border-b border-sky-200/20 bg-sky-200/10 px-3 py-1.5 font-mono text-[10px] text-sky-100">
                 <span className="flex items-center gap-1.5">
-                  <Volume2 className="h-3 w-3 animate-pulse" /> Speaking ({voiceLang})...
+                  <Volume2 className="h-3 w-3 animate-pulse" />
+                  Speaking{activeVoice ? ` · ${activeVoice.lang}` : ""}...
                 </span>
                 <button
                   type="button"
@@ -643,6 +806,7 @@ export default function AiChatPanel({
                 filteredMessages.map((msg) => {
                   const pinned = pinnedIds.includes(msg.id);
                   const isUser = msg.role === "user";
+                  const isSpeakingThis = activeSpeechId === msg.id;
                   return (
                     <div key={msg.id} className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
                       <div
@@ -663,7 +827,7 @@ export default function AiChatPanel({
                         {msg.error && msg.retryPrompt && (
                           <button
                             type="button"
-                            onClick={() => handleSendMessage(undefined, msg.retryPrompt)}
+                            onClick={() => handleSendRef.current(undefined, msg.retryPrompt)}
                             className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white px-2.5 py-1 font-mono text-[10px] font-semibold text-[#04070d]"
                           >
                             <RotateCcw className="h-3 w-3" /> Retry
@@ -682,15 +846,19 @@ export default function AiChatPanel({
                           <div className="ml-1 flex items-center gap-0.5">
                             <button
                               type="button"
-                              onClick={() => speakMessage(msg)}
-                              aria-label={activeSpeechId === msg.id ? "Stop reading message" : "Read message aloud"}
-                              title={activeSpeechId === msg.id ? "Stop speaking" : "Read aloud"}
-                              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-white/10 hover:text-white"
+                              onClick={() => speakText(msg.id, msg.content)}
+                              aria-label={isSpeakingThis ? "Stop reading message" : "Read message aloud"}
+                              title={isSpeakingThis ? "Stop speaking" : "Listen to reply"}
+                              className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-md transition ${
+                                isSpeakingThis
+                                  ? "bg-sky-200/20 text-sky-100"
+                                  : "text-slate-300 hover:bg-white/10 hover:text-white"
+                              }`}
                             >
-                              {activeSpeechId === msg.id ? (
-                                <Volume2 className="h-3.5 w-3.5 text-sky-200" />
+                              {isSpeakingThis ? (
+                                <Square className="h-2.5 w-2.5 fill-current" />
                               ) : (
-                                <VolumeX className="h-3.5 w-3.5" />
+                                <Volume2 className="h-3.5 w-3.5" />
                               )}
                             </button>
                             <button
@@ -737,7 +905,7 @@ export default function AiChatPanel({
                     key={chip}
                     type="button"
                     disabled={isAiTyping}
-                    onClick={() => handleSendMessage(undefined, chip)}
+                    onClick={() => handleQuickPrompt(chip)}
                     className="shrink-0 cursor-pointer rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] text-slate-300 transition hover:border-sky-200/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {chip}
@@ -753,6 +921,20 @@ export default function AiChatPanel({
             {interimTranscript && (
               <div className="border-t border-sky-200/20 bg-sky-200/10 px-3 py-1.5 font-mono text-[10px] italic text-sky-100">
                 Hearing: “{interimTranscript}”
+              </div>
+            )}
+
+            {voiceNotice && !speechError && (
+              <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-white/[0.04] px-3 py-1.5 font-mono text-[9.5px] text-slate-200">
+                <span>{voiceNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setVoiceNotice(null)}
+                  aria-label="Dismiss notice"
+                  className="cursor-pointer rounded p-0.5 hover:bg-white/10"
+                >
+                  <X className="h-3 w-3" />
+                </button>
               </div>
             )}
 
@@ -774,7 +956,7 @@ export default function AiChatPanel({
             )}
 
             {/* Composer */}
-            <form onSubmit={handleSendMessage} className="flex gap-2 border-t border-white/10 bg-[#081020] p-3">
+            <form onSubmit={handleFormSubmit} className="flex gap-2 border-t border-white/10 bg-[#081020] p-3">
               <input
                 type="text"
                 value={aiInput}
@@ -853,7 +1035,13 @@ export default function AiChatPanel({
           )}
           <span
             className={`absolute right-0.5 bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#081020] ${
-              isListening ? "animate-pulse bg-rose-400" : statusMeta.dot === "bg-emerald-400" ? "bg-emerald-400" : "bg-sky-300"
+              isListening
+                ? "animate-pulse bg-rose-400"
+                : activeSpeechId
+                ? "animate-pulse bg-sky-300"
+                : statusMeta.dot === "bg-emerald-400"
+                ? "bg-emerald-400"
+                : "bg-sky-300"
             }`}
           />
         </div>

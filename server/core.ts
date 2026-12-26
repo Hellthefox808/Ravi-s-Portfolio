@@ -212,7 +212,7 @@ export function sanitizeChatHistory(
 export function getMockResponse(msg: string): string {
   const query = msg.toLowerCase();
 
-  if (query.includes("shivi") && (/\bai\b/.test(query) || query.includes("multilingual") || query.includes("education"))) {
+  if (query.includes("shivi") && (/\bai\b/.test(query) || query.includes("multilingual") || query.includes("education") || query.includes("एजुकेशन"))) {
     return [
       "**ShiVi AI** is Ravi's offline-first multilingual education platform (MTB-MLE) designed for Santhali (Ol Chiki), Ho, and Mundari.",
       "",
@@ -221,7 +221,7 @@ export function getMockResponse(msg: string): string {
       "- **Repository:** https://github.com/Hellthefox808/ShiVi-AI-Offline-First-Multilingual-Education-Platform",
     ].join("\n");
   }
-  if (query.includes("shivi") || query.includes("disaster")) {
+  if (query.includes("shivi") || query.includes("disaster") || query.includes("शिवी") || query.includes("शिवि")) {
     return [
       "**ShiVi** is an offline-first disaster response coordination platform built for intermittent and zero-bandwidth environments.",
       "",
@@ -230,7 +230,7 @@ export function getMockResponse(msg: string): string {
       "- **Repository:** https://github.com/Hellthefox808/ShiVi",
     ].join("\n");
   }
-  if (query.includes("ncc") || query.includes("cmas") || query.includes("command")) {
+  if (query.includes("ncc") || query.includes("cmas") || query.includes("command") || query.includes("एनसीसी")) {
     return [
       "Ravi serves as **Under Officer (UO)** in the **19 Jharkhand Battalion NCC** (Aug 2024–Present, Sarala Birla University) and previously served as **Sergeant (SGT)** in Junior Division NCC (3 Jh BN, Best Cadet 2019 & NCC Scholarship).",
       "",
@@ -239,7 +239,7 @@ export function getMockResponse(msg: string): string {
       "- **Repository:** https://github.com/Hellthefox808/NCC-CRM-V1.0",
     ].join("\n");
   }
-  if (query.includes("pravraha") || query.includes("saas") || query.includes("revops")) {
+  if (query.includes("pravraha") || query.includes("saas") || query.includes("revops") || query.includes("प्रवराहा")) {
     return [
       "At **PravRaha** (Jun–Aug 2026, Phoenix AZ · Remote), Ravi interned as a Full Stack AI SaaS Developer building responsive React.js/ES6+ web interfaces and LLM automation pipelines.",
       "",
@@ -248,7 +248,7 @@ export function getMockResponse(msg: string): string {
       "- **Repository:** https://github.com/Hellthefox808/PravRaha-GTM-SaaS",
     ].join("\n");
   }
-  if (query.includes("bsnl") || query.includes("telecom") || query.includes("gpon") || query.includes("ftth")) {
+  if (query.includes("bsnl") || query.includes("telecom") || query.includes("gpon") || query.includes("ftth") || query.includes("बीएसएनएल")) {
     return [
       "At **BSNL LTD** (May–Aug 2026, Ranchi · Part-time), Ravi gained live telecom infrastructure exposure including a technical visit to a BSNL Fiber Exchange studying FTTH and GPON architectures.",
       "",
@@ -256,7 +256,7 @@ export function getMockResponse(msg: string): string {
       "- Traced end-to-end traffic flow from core routing → OLT → passive ODN → subscriber ONT/ONU alongside monitoring and fault-diagnosis practices",
     ].join("\n");
   }
-  if (query.includes("network") || query.includes("cisco") || query.includes("routing") || query.includes("ospf") || query.includes("sdsi")) {
+  if (query.includes("network") || query.includes("cisco") || query.includes("routing") || query.includes("ospf") || query.includes("sdsi") || query.includes("नेटवर्क") || query.includes("सिस्को")) {
     return [
       "Ravi completed Cisco credentials covering **SDSI** (Designing Cisco Security Infrastructure) and the **CCNA** track (**ENSA**, **SRWE**, and **ITN**).",
       "",
@@ -264,7 +264,7 @@ export function getMockResponse(msg: string): string {
       "- Explore the **Credentials** and **Projects** sections to inspect verified Cisco certifications and related repositories.",
     ].join("\n");
   }
-  if (query.includes("security") || query.includes("aws") || query.includes("soc") || query.includes("owasp")) {
+  if (query.includes("security") || query.includes("aws") || query.includes("soc") || query.includes("owasp") || query.includes("सुरक्षा")) {
     return [
       "Ravi's security background is backed by **AWS — Security, Compliance, and Governance for AI Solutions** and **Designing Cisco Security Infrastructure (SDSI)**.",
       "",
@@ -272,7 +272,7 @@ export function getMockResponse(msg: string): string {
       "- Explore the **Credentials** and **Skills** sections for verified security certifications and related project repositories.",
     ].join("\n");
   }
-  if (query.includes("data science") || query.includes("machine learning") || query.includes("biotrack") || query.includes("cognifyz") || query.includes("estate")) {
+  if (query.includes("data science") || query.includes("machine learning") || query.includes("biotrack") || query.includes("cognifyz") || query.includes("estate") || query.includes("डेटा साइंस") || query.includes("कॉग्निफाइज़")) {
     return [
       "Ravi's Data Science work includes:",
       "",
@@ -281,7 +281,7 @@ export function getMockResponse(msg: string): string {
       "- **Real Estate Valuation Engine:** FRED macroeconomic indicators combined with LightGBM/XGBoost regression",
     ].join("\n");
   }
-  if (query.includes("education") || query.includes("college") || query.includes("school") || query.includes("university") || query.includes("degree") || query.includes("padhai")) {
+  if (query.includes("education") || query.includes("college") || query.includes("school") || query.includes("university") || query.includes("degree") || query.includes("padhai") || query.includes("एजुकेशन") || query.includes("पढ़ाई") || query.includes("कॉलेज") || query.includes("स्कूल") || query.includes("शिक्षा")) {
     return [
       "Ravi's verified academic background:",
       "",
@@ -290,7 +290,7 @@ export function getMockResponse(msg: string): string {
       "- **Secondary School:** Army Public School, Ranchi *(Apr 2011 – Apr 2021)*",
     ].join("\n");
   }
-  if (query.includes("volunteer") || query.includes("swachh") || query.includes("sbu") || query.includes("award") || query.includes("best cadet") || query.includes("honor") || query.includes("scholarship")) {
+  if (query.includes("volunteer") || query.includes("swachh") || query.includes("sbu") || query.includes("award") || query.includes("best cadet") || query.includes("honor") || query.includes("scholarship") || query.includes("स्वच्छ भारत") || query.includes("वॉलंटियर") || query.includes("पुरस्कार") || query.includes("बेस्ट कैडेट")) {
     return [
       "Ravi's volunteering, community operations, and honors:",
       "",
@@ -299,7 +299,7 @@ export function getMockResponse(msg: string): string {
       "- **Honors:** **Best Cadet Award (Sep 2019)**, **NCC Scholarship (2019)** with newspaper coverage, **2nd in Battalion Shooting** & TSC shooting",
     ].join("\n");
   }
-  if (query.includes("contact") || query.includes("email") || query.includes("reach") || query.includes("linkedin") || query.includes("sampark")) {
+  if (query.includes("contact") || query.includes("email") || query.includes("reach") || query.includes("linkedin") || query.includes("sampark") || query.includes("संपर्क") || query.includes("ईमेल") || query.includes("कॉन्टैक्ट") || query.includes("लिंक्डइन")) {
     return [
       "You can reach **Ravi Ranjan Singh** directly:",
       "",
@@ -309,18 +309,18 @@ export function getMockResponse(msg: string): string {
       "- Or use the **Contact** form at the bottom of the portfolio (your draft is always preserved if offline).",
     ].join("\n");
   }
-  if (query.includes("experience") || query.includes("intern") || query.includes("work") || query.includes("role") || query.includes("summary") || query.includes("resume") || query.includes("background") || query.includes("hire") || query.includes("batao")) {
+  if (query.includes("experience") || query.includes("intern") || query.includes("work") || query.includes("role") || query.includes("summary") || query.includes("resume") || query.includes("background") || query.includes("hire") || query.includes("batao") || query.includes("एक्सपीरियंस") || query.includes("इंटर्नशिप") || query.includes("अनुभव") || query.includes("रिज्यूमे") || query.includes("बताओ")) {
     return [
-      "**Ravi Ranjan Singh** — B.Tech CSE (Data Science & Cloud Computing), Sarala Birla University (Aug 2023–Aug 2027), Ranchi, India.",
+      "**Ravi Ranjan Singh** — B.Tech CSE (Data Science & Cloud Computing), Sarala Birla University *(Aug 2023 – Aug 2027)*, Ranchi, India.",
       "",
       "- **Internships & Part-Time:** PravRaha (Full Stack AI SaaS Intern, Phoenix AZ Remote), BSNL LTD (Telecom, Ranchi), Cognifyz Technologies (Data Science Intern, Nagpur Remote)",
       "- **Leadership & Service:** NCC Under Officer (19 Jh BN, Aug 2024–Present; NCC-CMAS architect), SBU Student Volunteer Lead (626-member community, Jun 2024–Present), NCC Sergeant JD (Best Cadet 2019 & NCC Scholarship), Swachh Bharat Abhiyan Volunteer Lead",
       "- **Education:** Sarala Birla University (B.Tech CSE) · L. A. Garden High School (Science, 2021–2023) · Army Public School (2011–2021)",
       "- **Credentials:** 9 verified AWS & Cisco credentials",
-      "- Use **Download Resume PDF** in the Experience section or email `raviranjansingh601520@gmail.com`.",
+      "- Use **Resume PDF** in the Experience section or email `raviranjansingh601520@gmail.com`.",
     ].join("\n");
   }
-  if (query.includes("project") || query.includes("portfolio") || query.includes("github")) {
+  if (query.includes("project") || query.includes("portfolio") || query.includes("github") || query.includes("प्रोजेक्ट") || query.includes("पोर्टफोलियो")) {
     return [
       "Ravi has **20 cataloged projects** in RaviOS across AI, Full-Stack, Networking, Security, Data Science, and Utilities (`github.com/Hellthefox808`).",
       "",
